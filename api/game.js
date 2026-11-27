@@ -184,7 +184,7 @@ module.exports = async function handler(req, res) {
           bp_claimed_premium: [],
           bp_season: currentSeason
         })
-        .eq('telegram_id', telegramId).select().single();
+        .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
       if (seasonErr) throw seasonErr;
       user = seasonReset;
     }
@@ -243,7 +243,7 @@ module.exports = async function handler(req, res) {
 
         const { data: updated, error: upErr } = await db.from('users')
           .update({ balance: newBalance, total_earned: newTotal, xp: newXp, last_sync: now, bp_points: newBpPoints })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated, acceptedClicks: validClicks });
@@ -285,28 +285,16 @@ module.exports = async function handler(req, res) {
             last_sync: now,
             bp_points: (user.bp_points || 0) + validClicks * BP_POINTS_PER_CLICK
           })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated });
       }
 
       case 'buyVoucher': {
-        const p = payload || {};
-        const { sponsor, prize, cost } = p;
-        if (!sponsor || !prize || !cost) return res.status(400).json({ ok: false, error: 'Bad request' });
-        if (user.balance < cost) return res.status(400).json({ ok: false, error: 'Not enough coins', user });
-
-        const code = 'VCHR-' + crypto.randomBytes(4).toString('hex').toUpperCase();
-        const newVoucher = { sponsor, prize, code, date: new Date().toISOString() };
-        const vouchers = Array.isArray(user.vouchers) ? [...user.vouchers, newVoucher] : [newVoucher];
-
-        const { data: updated, error: upErr } = await db.from('users')
-          .update({ balance: user.balance - cost, vouchers })
-          .eq('telegram_id', telegramId).select().single();
-        if (upErr) throw upErr;
-
-        return res.status(200).json({ ok: true, user: updated, voucher: newVoucher });
+        // There is no server-validated voucher catalogue in this release.
+        // Never trust a client-supplied cost: negative values could mint cashable coins.
+        return res.status(409).json({ ok: false, error: 'Vouchers temporarily unavailable' });
       }
 
       case 'referralsList': {
@@ -342,7 +330,7 @@ module.exports = async function handler(req, res) {
             total_earned: user.total_earned + available,
             ref_claimed: (user.ref_claimed || 0) + available
           })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated, claimed: available });
@@ -366,7 +354,7 @@ module.exports = async function handler(req, res) {
             balance: user.balance + REFERRER_BONUS,
             total_earned: user.total_earned + REFERRER_BONUS
           })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated });
@@ -387,7 +375,7 @@ module.exports = async function handler(req, res) {
             total_earned: user.total_earned + prize,
             last_spin: now
           })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated, prize });
@@ -475,7 +463,7 @@ module.exports = async function handler(req, res) {
             daily_streak: newStreak,
             bp_points: (user.bp_points || 0) + bpReward
           })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated, reward, streakDay: newStreak });
@@ -526,7 +514,7 @@ module.exports = async function handler(req, res) {
             total_earned: user.total_earned + CHANNEL_BONUS_COINS,
             channel_bonus_claimed: true
           })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated, reward: CHANNEL_BONUS_COINS });
@@ -562,7 +550,7 @@ module.exports = async function handler(req, res) {
             last_business_collect: now,
             cap_notified: false
           })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated });
@@ -584,7 +572,7 @@ module.exports = async function handler(req, res) {
             cap_notified: false,
             bp_points: (user.bp_points || 0) + BP_POINTS_PER_COLLECT
           })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated, collected: earned });
@@ -625,7 +613,7 @@ module.exports = async function handler(req, res) {
             click_power: newClickPower,
             [claimedField]: [...claimed, level]
           })
-          .eq('telegram_id', telegramId).select().single();
+          .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
         return res.status(200).json({ ok: true, user: updated, reward, level, track });
