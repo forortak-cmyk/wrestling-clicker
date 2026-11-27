@@ -786,19 +786,25 @@
     <script>
         const API_URL = '/api/game';
 
-        // Only Monetag is used for all non-rewarded interstitial placements.
-        // Do not credit withdrawable coins for these impressions.
+        // Monetag in-app ads are regular (no cashable coin reward).
+        // Configure the frequency-capped placement only once per session.
+        let inAppAdsConfigured = false;
         async function showInterstitialAd() {
+            if (inAppAdsConfigured) return false;
             const show = window.show_11598709;
-            if (typeof show !== 'function') {
-                console.warn('[Monetag] SDK unavailable, skipping optional ad');
-                return false;
-            }
+            if (typeof show !== 'function') return false;
             try {
-                await show({ type: 'end', requestVar: 'game_interstitial', catchIfNoFeed: true });
+                await show({
+                    type: 'inApp',
+                    inAppSettings: {
+                        frequency: 2, capping: 0.1, interval: 30,
+                        timeout: 5, everyPage: false
+                    }
+                });
+                inAppAdsConfigured = true;
                 return true;
             } catch (e) {
-                console.warn('[Monetag] No ad was available');
+                console.warn('[Monetag] In-app ad setup unavailable');
                 return false;
             }
         }
@@ -890,6 +896,8 @@
                 });
 
                 this.setupEventListeners();
+                // Initialize the non-rewarded Monetag format when SDK becomes ready.
+                setTimeout(() => { showInterstitialAd(); }, 1500);
                 fetch('/api/rewarded-status',{cache:'no-store'})
                   .then(r=>r.json()).then(x=>{this.rewardedReady=Boolean(x.enabled);this.renderWatchAdButton();this.renderPopupRewardButton();})
                   .catch(()=>{this.rewardedReady=false;this.renderWatchAdButton();this.renderPopupRewardButton();});
