@@ -9,7 +9,7 @@
     <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='2/0.1/30/5/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-main: #0f0b09;
@@ -507,6 +507,166 @@
         }
         .nav-btn .icon { font-size: 18px; }
         .nav-btn.active { color: var(--accent-gold); font-weight: bold; }
+    
+        /* ===== ARENA 2.0 — production mobile game visual system ===== */
+        :root {
+            --bg-main:#070b16;--bg-header:#0d1426;--bg-header-2:#151f35;
+            --border-color:#26344f;--text-main:#f5f7ff;--text-muted:#9daec8;
+            --accent-gold:#ffd36c;--accent-gold-bright:#ffe8a5;
+            --accent-primary:#6277ff;--accent-primary-dark:#4149bd;
+            --accent-green:#50e1a4;--accent-red:#ff7284;
+            --font-display:'Space Grotesk','Inter',sans-serif;
+        }
+        *,*::before,*::after{box-sizing:border-box}
+        html{background:#070b16}
+        body{
+            color:#f5f7ff;
+            background:
+                radial-gradient(ellipse 80% 38% at 50% 0%,rgba(76,104,255,.21),transparent 76%),
+                radial-gradient(ellipse 60% 30% at 90% 75%,rgba(44,185,178,.08),transparent 75%),#070b16;
+            font-family:'Manrope','Inter',sans-serif;
+            height:100dvh;
+            overscroll-behavior:none;
+        }
+        body,button,input{font-family:'Manrope','Inter',sans-serif}
+        h2,h3,.level-badge,.balance-box{font-family:var(--font-display);letter-spacing:-.035em}
+        button{touch-action:manipulation}
+        button:focus-visible,input:focus-visible{outline:2px solid #b3c2ff;outline-offset:2px}
+        .header{
+            padding:12px 20px 15px;
+            text-align:left;
+            background:rgba(10,16,31,.91);
+            border-bottom:1px solid rgba(154,180,255,.15);
+            box-shadow:0 12px 35px rgba(0,0,0,.15);
+            backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+            position:relative;z-index:5;
+        }
+        .header::before{
+            content:'WRESTLER  /  ARENA';
+            display:block;font-size:10px;letter-spacing:.24em;font-weight:900;
+            color:#95b5ff;margin-bottom:10px
+        }
+        .user-name{font-weight:650;letter-spacing:.02em;color:#a6b4ce;font-size:11px}
+        .balance-box{
+            font-size:clamp(29px,7.8vw,40px);font-weight:800;
+            letter-spacing:-.055em;line-height:1.2;
+            background:none;color:#fff;text-shadow:none;
+            -webkit-text-fill-color:initial;
+            font-variant-numeric:tabular-nums;
+        }
+        .balance-box #score{background:linear-gradient(100deg,#fff 2%,#ffe1a0 85%);color:transparent;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .content{scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#364561 transparent}
+        .view{padding:18px 16px 28px;align-items:stretch;min-height:100%;height:auto;gap:2px}
+        .view.active{display:flex}
+        .view>h2{font-weight:800!important;font-size:23px!important;letter-spacing:-.045em;margin-bottom:10px!important}
+        .view>p{line-height:1.55}
+        .list-container{max-width:540px;margin-inline:auto;width:100%;gap:12px}
+        .ref-banner,.card-item,.stat-card,.roulette-container,.sponsor-card,.voucher-card,
+        #battlePassBanner,.quick-donate-panel{
+            background:linear-gradient(145deg,rgba(25,37,65,.98),rgba(13,21,40,.98))!important;
+            border:1px solid rgba(157,181,244,.15)!important;
+            border-radius:22px!important;
+            box-shadow:0 16px 38px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.035)!important;
+        }
+        .ref-banner,.stat-card,.card-item{padding:18px!important}
+        .ref-banner,.roulette-container{width:100%;max-width:540px;margin-left:auto;margin-right:auto;margin-bottom:12px}
+        .ref-banner h2,.ref-banner h3,.card-info h3,.roulette-container h3{
+            color:#eef3ff!important;font-weight:800!important;letter-spacing:-.035em;
+        }
+        .ref-banner p,.card-info p{line-height:1.55}
+        .ref-bonus-highlight,.cost{color:#ffe098!important;font-weight:800}
+        .card-item{gap:12px;min-height:82px}
+        .action-btn{
+            border:1px solid rgba(255,255,255,.12)!important;border-bottom:1px solid rgba(0,0,0,.16)!important;
+            border-radius:13px!important;min-height:42px;
+            background:linear-gradient(135deg,#6279ff,#4558dd)!important;color:#fff!important;
+            box-shadow:0 7px 19px rgba(56,75,207,.22),inset 0 1px rgba(255,255,255,.19)!important;
+            font-weight:800!important;font-size:12px;
+            transition:transform .13s,filter .13s,box-shadow .13s;
+        }
+        .action-btn.success-btn{
+            background:linear-gradient(135deg,#ffe7a0,#f4b843)!important;
+            color:#201808!important;
+            box-shadow:0 8px 20px rgba(244,184,67,.13)!important;
+        }
+        .action-btn:active{transform:scale(.975)!important;filter:brightness(1.08)}
+        .action-btn:disabled{background:#202a3d!important;color:#8290ab!important;box-shadow:none!important;opacity:.72}
+        .ref-input,input[type=number],input[type=text]{background:#0c1425;color:#fff;border:1px solid #34425e;border-radius:12px;min-height:44px;padding:10px}
+        #main-view{padding-top:18px;align-items:center;gap:0;overflow-x:hidden;overflow-y:visible}
+        #main-view .bg-decor-grid{
+            background-image:linear-gradient(rgba(131,157,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(131,157,255,.045) 1px,transparent 1px);
+            background-size:32px 32px;mask-image:linear-gradient(#000,transparent 75%);
+            opacity:.6;pointer-events:none
+        }
+        #main-view .bg-decor-circle{
+            width:390px;height:390px;top:110px;
+            background:radial-gradient(circle,rgba(94,117,255,.28),transparent 69%);
+            filter:blur(4px)
+        }
+        .arena-intro{width:100%;max-width:540px;position:relative;z-index:1;text-align:center;margin:5px auto 6px}
+        .arena-eyebrow{display:inline-flex;align-items:center;gap:7px;color:#8ee8bf;font-size:10px;letter-spacing:.21em;font-weight:900}
+        .arena-eyebrow::before{content:'';width:7px;height:7px;border-radius:50%;background:#50e1a4;box-shadow:0 0 12px #50e1a4}
+        .arena-intro h1{font-family:var(--font-display);font-size:clamp(28px,8vw,38px);font-weight:900;letter-spacing:-.07em;margin:9px 0 4px;line-height:1.05}
+        .arena-intro p{font-size:12px;color:#9daec8;line-height:1.6}
+        #main-view .clicker-wrapper{order:1;width:100%;max-width:540px;margin:7px 0 12px;padding:12px 18px 15px;
+            background:linear-gradient(165deg,rgba(28,42,73,.79),rgba(10,18,35,.78));
+            border:1px solid rgba(152,173,235,.19);border-radius:30px;
+            box-shadow:0 22px 55px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.06)
+        }
+        .level-badge{color:#d3defd;font-weight:800;font-size:15px;margin:3px 0 18px}
+        .coin{
+            width:min(53vw,225px);height:min(53vw,225px);
+            min-width:170px;min-height:170px;
+            background:radial-gradient(circle at 50% 30%,rgba(255,239,173,.35),rgba(255,194,88,.08) 52%,rgba(81,107,245,.15) 74%,transparent 76%);
+            border:2px solid rgba(255,220,136,.68);
+            outline:9px solid rgba(255,209,112,.055);
+            border-radius:50%;
+            box-shadow:0 0 0 1px rgba(255,244,198,.15),0 0 45px rgba(255,189,75,.23),
+                0 17px 42px rgba(0,0,0,.42),inset 0 0 25px rgba(255,209,111,.11);
+            animation:arena-float 3.6s ease-in-out infinite;will-change:transform;
+        }
+        .coin img{width:100%;height:100%;object-fit:contain}
+        .coin:active,.coin.impact{animation:none;transform:scale(.93)}
+        @keyframes arena-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+        .coin-sub{font-family:'Manrope','Inter',sans-serif;font-weight:850;font-size:13px;color:#ffe3a5;margin-top:22px}
+        .xp-bar-container{width:min(100%,310px);height:9px;background:#0a1325;border:1px solid #2b3d61;margin-top:15px}
+        .xp-bar-fill{background:linear-gradient(90deg,#647bff,#60e2bd);border-radius:8px}
+        .xp-label{color:#9aaed2;font-weight:700;margin-top:6px}
+        #autoClickerBtn{margin-top:14px!important;padding:11px 18px!important}
+        #main-view #battlePassBanner{order:2;width:100%!important;max-width:540px!important;margin-bottom:12px!important;padding:19px!important}
+        #main-view #floatingCollectBanner{order:3;width:100%!important;max-width:540px!important}
+        #main-view .roulette-container{order:4;padding:20px;max-width:540px}
+        #main-view .roulette-wheel{border-color:#697cff;background:radial-gradient(circle,#283a65,#0f192c);box-shadow:0 0 30px rgba(93,119,255,.21)}
+        #main-view .arena-contest{order:5}
+        .quick-donate-btn{
+            top:16px;right:16px;left:auto;width:43px;height:43px;border-radius:14px;
+            background:linear-gradient(145deg,#29375b,#171f36);
+            border:1px solid #52668f;color:#ffe098;backdrop-filter:blur(10px)
+        }
+        .nav-bar{
+            display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+            gap:3px;padding:9px 5px calc(9px + env(safe-area-inset-bottom,0px));
+            border-top:1px solid rgba(158,180,232,.17);
+            background:rgba(13,20,37,.96);
+            box-shadow:0 -16px 32px rgba(0,0,0,.25);
+            backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);z-index:6;
+        }
+        .nav-btn{padding:8px 1px 6px;border-radius:13px;min-width:0;font-weight:700;line-height:1.15;gap:6px;font-size:clamp(7px,1.9vw,10px);transition:background .2s,color .2s,transform .2s}
+        .nav-btn .icon{font-size:clamp(17px,4.7vw,22px);line-height:1.1}
+        .nav-btn.active{color:#ffe6a7;background:rgba(255,213,108,.1);box-shadow:inset 0 0 0 1px rgba(255,213,108,.12)}
+        .nav-btn:active{transform:scale(.94)}
+        .quick-donate-overlay{background:rgba(3,7,17,.78);backdrop-filter:blur(9px)}
+        .quick-donate-panel{padding:22px;border-radius:25px!important}
+        .quick-donate-item{background:#121e35;border:1px solid #30405f;border-radius:14px}
+        #dailyBonusGrid{gap:4px!important}
+        .ref-stats-grid{gap:10px}
+        #adDiagnosticsResult{overflow-wrap:anywhere}
+        @media(min-width:700px){
+            body{max-width:520px;margin:0 auto;border-left:1px solid #23314c;border-right:1px solid #23314c;box-shadow:0 0 90px rgba(0,0,0,.45)}
+        }
+        @media(max-height:700px){.header{padding-top:8px;padding-bottom:9px}.arena-intro h1{font-size:28px}.coin{width:170px;height:170px}}
+        @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
     </style>
 </head>
 <body>
@@ -600,6 +760,7 @@
 
         <!-- 3. Main (Clicker + Roulette) -->
         <div id="main-view" class="view active">
+            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p></div>
             <div class="bg-decor-grid"></div>
             <div class="bg-decor-circle"></div>
 
@@ -615,7 +776,7 @@
                 </div>
             </div>
 
-            <div style="width:100%; max-width:400px; position:relative; z-index:1; margin-bottom:15px; background: linear-gradient(135deg, var(--bg-header-2) 0%, var(--bg-header) 100%); border: 1px solid var(--accent-gold); border-radius: 16px; padding: 14px 16px; text-align:center;">
+            <div class="ref-banner arena-contest" style="width:100%; max-width:540px; position:relative; z-index:1; margin-bottom:15px; padding:14px 16px; text-align:center;">
                 <h3 style="font-size:15px; color: var(--accent-gold); margin-bottom:6px;">🏆 Մրցույթ</h3>
                 <p style="font-size:12px; color: var(--text-muted); line-height:1.4;">Ով 3 օրում կհրավիրի ամենաշատ ընկերներին, կստանա <span style="color: var(--accent-gold); font-weight:bold;">1000 ֏</span>!</p>
             </div>
@@ -683,12 +844,7 @@
         <!-- 5. Bonuses View -->
         <div id="bonuses-view" class="view">
             <h2 style="margin-bottom: 15px; font-size: 18px;">🎁 Բոնուսներ</h2>
-        <div class="ref-banner" style="text-align:left; padding:14px; margin:12px 16px; border:1px solid rgba(255,215,0,.3);">
-          <h3 style="font-size:14px; margin-bottom:8px;">🛠 Проверка рекламы / Գովազդի ստուգում</h3>
-          <p id="adDiagnosticsResult" style="font-size:12px; line-height:1.6; white-space:pre-line;">Нажми «Проверить Monetag»</p>
-          <button type="button" class="action-btn" style="width:100%;padding:10px;margin-top:8px;" onclick="runAdDiagnostics()">🔍 Проверить Monetag</button>
-          <p style="font-size:11px;opacity:.7;margin-top:6px;">Диагностика не начисляет монеты.</p>
-        </div>
+
 
 
 
@@ -734,6 +890,12 @@
                 <div class="card-item"><div class="card-info"><h3>Հրավիրող (ID)</h3><p id="profileReferrer">Բացակայում է</p></div></div>
                 <div class="card-item"><div class="card-info"><h3>Հրավիրվածների քանակը</h3><p id="profileRefCount">0</p></div></div>
             </div>
+        <div class="ref-banner" id="adDiagnosticsPanel" style="text-align:left; padding:14px; margin:12px 16px; border:1px solid rgba(255,215,0,.3);">
+          <h3 style="font-size:14px; margin-bottom:8px;">🛠 Проверка рекламы / Գովազդի ստուգում</h3>
+          <p id="adDiagnosticsResult" style="font-size:12px; line-height:1.6; white-space:pre-line;">Нажми «Проверить Monetag»</p>
+          <button type="button" class="action-btn" style="width:100%;padding:10px;margin-top:8px;" onclick="runAdDiagnostics()">🔍 Проверить Monetag</button>
+          <p style="font-size:11px;opacity:.7;margin-top:6px;">Диагностика не начисляет монеты.</p>
+        </div>
             <button class="action-btn" style="width: 100%; max-width: 400px; padding: 12px; margin-top: 5px;" onclick="app.openSupport()">
                 📜 Կանոններ և աջակցություն
             </button>
