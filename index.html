@@ -944,6 +944,9 @@
                 });
 
                 this.setupEventListeners();
+                fetch('/api/rewarded-status',{cache:'no-store'})
+                  .then(r=>r.json()).then(x=>{this.rewardedReady=Boolean(x.enabled);this.renderWatchAdButton();this.renderPopupRewardButton();})
+                  .catch(()=>{this.rewardedReady=false;this.renderWatchAdButton();this.renderPopupRewardButton();});
             },
 
             // Все запросы к серверу подписываются данными Telegram — сервер сам
@@ -1643,123 +1646,52 @@
             },
 
             renderWatchAdButton() {
-                const btn = document.getElementById('watchAdBtn');
-                const msg = document.getElementById('watchAdMsg');
-                if (btn) { btn.disabled = true; btn.innerText = '🔒 Ժամանակավորապես անհասանելի'; }
-                if (msg) { msg.innerText = 'Մրցանակով գովազդը ժամանակավորապես անջատված է՝ վճարումների անվտանգության ստուգման համար։'; }
-            },
+ const btn=document.getElementById('watchAdBtn'),msg=document.getElementById('watchAdMsg');
+ if(!btn)return;
+ if(!this.rewardedReady){btn.disabled=true;btn.innerText='🔒 Ժամանակավորապես անհասանելի';if(msg)msg.innerText='Սպասում ենք գովազդային ցանցի անվտանգ հաստատմանը։';return;}
+ const left=(this.state.lastAdRewardClaim||0)+this.AD_REWARD_COOLDOWN_MS-Date.now();
+ btn.disabled=left>0;btn.innerText=left>0?'⏳ '+Math.ceil(left/1000)+' վրկ':'Դիտել գովազդ';
+},
 
             async watchAdForCoins() {
-                const btnEl = document.getElementById('watchAdBtn');
-                const msgEl = document.getElementById('watchAdMsg');
-                if (btnEl) btnEl.disabled = true;
-                if (msgEl) {
-                    msgEl.style.color = 'var(--text-muted)';
-                    msgEl.innerText = 'Բեռնվում է գովազդ...';
-                }
-
-                try {
-                    await showInterstitialAd();
-                } catch (e) {
-                    // реклама не показалась — ок, всё равно пробуем засчитать попытку ниже
-                }
-
-                const result = await this.callApi('claimAdReward');
-
-                if (!result.ok) {
-                    if (msgEl) {
-                        msgEl.style.color = 'var(--accent-red)';
-                        msgEl.innerText = 'Փորձեք մի փոքր ուշ:';
-                    }
-                    if (result.user) this.applyUserState(result.user);
-                    this.renderWatchAdButton();
-                    return;
-                }
-
-                this.applyUserState(result.user);
-                if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (msgEl) {
-                    msgEl.style.color = 'var(--accent-green)';
-                    msgEl.innerText = `+${result.reward.toLocaleString()} 💰 ստացվեց!`;
-                }
-                this.renderWatchAdButton();
-            },
+ const msg=document.getElementById('watchAdMsg'),btn=document.getElementById('watchAdBtn');
+ if(!this.rewardedReady||typeof window.show_11598709!=='function'){if(msg)msg.innerText='Գովազդը դեռ հասանելի չէ։';return;}
+ if(btn)btn.disabled=true;
+ if(msg)msg.innerText='Բեռնվում է գովազդ...';
+ try{
+   const result=await window.show_11598709({type:'end',ymid:'rc_'+this.state.userId+'_'+crypto.randomUUID(),requestVar:'bonus_ad',catchIfNoFeed:true});
+   if(!result||result.reward_event_type!=='valued'){if(msg)msg.innerText='Հաստատված դիտում չկա․ մետաղադրամներ չեն ավելացվել։';}
+   else{
+     if(msg)msg.innerText='Ստուգում ենք դիտումը սերվերում։ Մետաղադրամները կավելանան հաստատումից հետո։';
+     setTimeout(async()=>{const x=await this.callApi('load');if(x.ok)this.applyUserState(x.user);this.renderWatchAdButton();},2500);
+   }
+ }catch(e){if(msg)msg.innerText='Գովազդ չկա։ Փորձեք ավելի ուշ։';}
+ this.renderWatchAdButton();
+},
 
             renderPopupRewardButton() {
-                const btn = document.getElementById('popupRewardBtn');
-                const msg = document.getElementById('popupRewardMsg');
-                if (btn) { btn.disabled = true; btn.innerText = '🔒 Ժամանակավորապես անհասանելի'; }
-                if (msg) { msg.innerText = 'Մրցանակով գովազդը ժամանակավորապես անջատված է՝ վճարումների անվտանգության ստուգման համար։'; }
-            },
+ const btn=document.getElementById('popupRewardBtn'),msg=document.getElementById('popupRewardMsg');
+ if(!btn)return;
+ if(!this.rewardedReady){btn.disabled=true;btn.innerText='🔒 Ժամանակավորապես անհասանելի';if(msg)msg.innerText='Սպասում ենք գովազդային ցանցի անվտանգ հաստատմանը։';return;}
+ const left=(this.state.lastPopupRewardClaim||0)+this.AD_REWARD_COOLDOWN_MS-Date.now();
+ btn.disabled=left>0;btn.innerText=left>0?'⏳ '+Math.ceil(left/1000)+' վրկ':'Ստանալ';
+},
 
             async claimPopupReward() {
-                const btnEl = document.getElementById('popupRewardBtn');
-                const msgEl = document.getElementById('popupRewardMsg');
-                if (btnEl) btnEl.disabled = true;
-                if (msgEl) {
-                    msgEl.style.color = 'var(--text-muted)';
-                    msgEl.innerText = 'Բեռնվում է...';
-                }
-
-                const runPopup = () => new Promise((resolve, reject) => {
-                    if (typeof window.show_11598709 !== 'function') {
-                        reject(new Error('SDK not ready'));
-                        return;
-                    }
-                    window.show_11598709('pop').then(resolve).catch(reject);
-                });
-
-                try {
-                    await runPopup();
-                } catch (e) {
-                    if (msgEl) {
-                        msgEl.style.color = 'var(--accent-red)';
-                        msgEl.innerText = 'Առաջարկը հասանելի չէ, փորձեք ուշ:';
-                    }
-                    this.renderPopupRewardButton();
-                    return;
-                }
-
-                const result = await this.callApi('claimPopupReward');
-
-                if (!result.ok) {
-                    if (msgEl) {
-                        msgEl.style.color = 'var(--accent-red)';
-                        msgEl.innerText = 'Փորձեք մի փոքր ուշ:';
-                    }
-                    if (result.user) this.applyUserState(result.user);
-                    this.renderPopupRewardButton();
-                    return;
-                }
-
-                this.applyUserState(result.user);
-                if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (msgEl) {
-                    msgEl.style.color = 'var(--accent-green)';
-                    msgEl.innerText = `+${result.reward.toLocaleString()} 💰 ստացվեց!`;
-                }
-                this.renderPopupRewardButton();
-            },
-
-            openChannel() {
-                const url = 'https://t.me/wrestlerclicker';
-                if (this.tg.openTelegramLink) this.tg.openTelegramLink(url);
-                else if (this.tg.openLink) this.tg.openLink(url);
-                else window.open(url, '_blank');
-            },
-
-            renderChannelBonusButton() {
-                const btnEl = document.getElementById('channelBonusBtn');
-                if (!btnEl) return;
-
-                if (this.state.channelBonusClaimed) {
-                    btnEl.disabled = true;
-                    btnEl.innerText = '✅ Ստացված է';
-                } else {
-                    btnEl.disabled = false;
-                    btnEl.innerText = '✅ Ստուգել և ստանալ';
-                }
-            },
+ const msg=document.getElementById('popupRewardMsg'),btn=document.getElementById('popupRewardBtn');
+ if(!this.rewardedReady||typeof window.show_11598709!=='function'){if(msg)msg.innerText='Գովազդը դեռ հասանելի չէ։';return;}
+ if(btn)btn.disabled=true;
+ if(msg)msg.innerText='Բեռնվում է...';
+ try{
+   const result=await window.show_11598709({type:'pop',ymid:'rp_'+this.state.userId+'_'+crypto.randomUUID(),requestVar:'bonus_popup',catchIfNoFeed:true});
+   if(!result||result.reward_event_type!=='valued'){if(msg)msg.innerText='Գովազդի հաստատումը դեռ չկա։';}
+   else{
+     if(msg)msg.innerText='Ստուգում ենք դիտումը սերվերում։';
+     setTimeout(async()=>{const x=await this.callApi('load');if(x.ok)this.applyUserState(x.user);this.renderPopupRewardButton();},2500);
+   }
+ }catch(e){if(msg)msg.innerText='Գովազդ չկա։ Փորձեք ավելի ուշ։';}
+ this.renderPopupRewardButton();
+},
 
             async claimChannelBonus() {
                 if (this.state.channelBonusClaimed) return;
