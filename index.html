@@ -1643,22 +1643,10 @@
             },
 
             renderWatchAdButton() {
-                const btnEl = document.getElementById('watchAdBtn');
-                const msgEl = document.getElementById('watchAdMsg');
-                if (!btnEl || !msgEl) return;
-
-                const now = Date.now();
-                const last = this.state.lastAdRewardClaim || 0;
-                const diff = (last + this.AD_REWARD_COOLDOWN_MS) - now;
-
-                if (diff <= 0) {
-                    btnEl.disabled = false;
-                    btnEl.innerText = 'Դիտել գովազդ';
-                } else {
-                    btnEl.disabled = true;
-                    const seconds = Math.ceil(diff / 1000);
-                    btnEl.innerText = `⏳ ${seconds} վրկ`;
-                }
+                const btn = document.getElementById('watchAdBtn');
+                const msg = document.getElementById('watchAdMsg');
+                if (btn) { btn.disabled = true; btn.innerText = '🔒 Ժամանակավորապես անհասանելի'; }
+                if (msg) { msg.innerText = 'Մրցանակով գովազդը ժամանակավորապես անջատված է՝ վճարումների անվտանգության ստուգման համար։'; }
             },
 
             async watchAdForCoins() {
@@ -1698,21 +1686,10 @@
             },
 
             renderPopupRewardButton() {
-                const btnEl = document.getElementById('popupRewardBtn');
-                if (!btnEl) return;
-
-                const now = Date.now();
-                const last = this.state.lastPopupRewardClaim || 0;
-                const diff = (last + this.AD_REWARD_COOLDOWN_MS) - now;
-
-                if (diff <= 0) {
-                    btnEl.disabled = false;
-                    btnEl.innerText = 'Ստանալ';
-                } else {
-                    btnEl.disabled = true;
-                    const seconds = Math.ceil(diff / 1000);
-                    btnEl.innerText = `⏳ ${seconds} վրկ`;
-                }
+                const btn = document.getElementById('popupRewardBtn');
+                const msg = document.getElementById('popupRewardMsg');
+                if (btn) { btn.disabled = true; btn.innerText = '🔒 Ժամանակավորապես անհասանելի'; }
+                if (msg) { msg.innerText = 'Մրցանակով գովազդը ժամանակավորապես անջատված է՝ վճարումների անվտանգության ստուգման համար։'; }
             },
 
             async claimPopupReward() {
