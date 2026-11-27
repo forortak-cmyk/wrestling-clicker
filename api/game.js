@@ -231,7 +231,7 @@ module.exports = async function handler(req, res) {
         const now = Date.now();
         const lastSync = Number(user.last_sync) || now;
         const elapsedMs = Math.max(0, now - lastSync);
-        const maxPlausibleClicks = Math.floor(Math.min(elapsedMs, 60000) / MIN_CLICK_INTERVAL_MS) + 5;
+        const maxPlausibleClicks = Math.floor(Math.min(elapsedMs, 60000) / MIN_CLICK_INTERVAL_MS);
         const claimedClicks = Math.max(0, parseInt(payload && payload.clicks, 10) || 0);
         const validClicks = Math.min(claimedClicks, maxPlausibleClicks);
 
@@ -259,7 +259,7 @@ module.exports = async function handler(req, res) {
         const now = Date.now();
         const lastSync = Number(user.last_sync) || now;
         const elapsedMs = Math.max(0, now - lastSync);
-        const maxPlausibleClicks = Math.floor(Math.min(elapsedMs, 60000) / MIN_CLICK_INTERVAL_MS) + 5;
+        const maxPlausibleClicks = Math.floor(Math.min(elapsedMs, 60000) / MIN_CLICK_INTERVAL_MS);
         const claimedClicks = Math.max(0, parseInt(payload && payload.clicks, 10) || 0);
         const validClicks = Math.min(claimedClicks, maxPlausibleClicks);
         const clickEarned = validClicks * (user.click_power || 1);
@@ -623,6 +623,12 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ ok: false, error: 'Unknown action' });
     }
   } catch (e) {
+    if (e && e.code === 'PGRST116') {
+      // Optimistic locking rejected a stale concurrent state write.
+      const { data: latest } = await db.from('users').select('*')
+        .eq('telegram_id', telegramId).maybeSingle();
+      return res.status(409).json({ ok: false, error: 'State updated elsewhere; retry', user: latest });
+    }
     console.error('Game API error:', e);
     return res.status(500).json({ ok: false, error: 'Server error' });
   }
