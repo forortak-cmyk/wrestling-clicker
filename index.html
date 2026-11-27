@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Wrestling Clicker</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>    <script async src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='2/0.1/30/5/0'></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>    <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='2/0.1/30/5/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -675,6 +675,14 @@
                 <h3 style="font-size: 14px; color: var(--text-muted); margin-bottom: 5px;">Ձեր հայտերը՝</h3>
                 <div id="withdrawalHistoryList">Բեռնվում է...</div>
             </div>
+        </div>
+
+
+        <div class="ref-banner" style="text-align:left; padding:14px; margin:12px 16px; border:1px solid rgba(255,215,0,.3);">
+          <h3 style="font-size:14px; margin-bottom:8px;">🛠 Проверка рекламы / Գովազդի ստուգում</h3>
+          <p id="adDiagnosticsResult" style="font-size:12px; line-height:1.6; white-space:pre-line;">Нажми «Проверить Monetag»</p>
+          <button type="button" class="action-btn" style="width:100%;padding:10px;margin-top:8px;" onclick="runAdDiagnostics()">🔍 Проверить Monetag</button>
+          <p style="font-size:11px;opacity:.7;margin-top:6px;">Диагностика не начисляет монеты.</p>
         </div>
 
         <!-- 5. Bonuses View -->
@@ -2004,6 +2012,33 @@
         // Скрипт стоит в конце body — DOM уже готов к этому моменту,
         // не нужно ждать window.onload (который тормозит запуск до полной
         // загрузки ВСЕХ ресурсов страницы, включая рекламный SDK)
+
+        async function runAdDiagnostics() {
+          const el = document.getElementById('adDiagnosticsResult');
+          const sdkState = window.monetagSdkLoad || 'pending';
+          const method = typeof window.show_11598709;
+          const inTelegram = Boolean(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData);
+          const platform = (window.Telegram && Telegram.WebApp && Telegram.WebApp.platform) || 'unknown';
+          el.textContent = 'Zone: 11598709' +
+             '\nSDK: ' + sdkState + '\nshow_11598709: ' + method +
+             '\nTelegram: ' + inTelegram + ' (' + platform + ')' +
+             '\nNetwork: ' + (navigator.onLine ? 'online' : 'offline');
+          if (method !== 'function') {
+            el.textContent += '\nSDK не загрузился или заблокирован';
+            return;
+          }
+          el.textContent += '\nПроверяю наличие объявления...';
+          try {
+            await Promise.race([
+              window.show_11598709({type:'preload',requestVar:'diagnostics'}),
+              new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timeout 15s')),15000))
+            ]);
+            el.textContent += '\nPreload: OK (автопоказ не гарантирован)';
+          } catch(e) {
+            el.textContent += '\nPreload: ' + String((e && e.message)||e).slice(0,180);
+          }
+        }
+
         app.init();
     </script>
 </body>
