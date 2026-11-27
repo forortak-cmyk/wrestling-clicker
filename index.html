@@ -1134,17 +1134,46 @@
             // Все запросы к серверу подписываются данными Telegram — сервер сам
             // проверяет подлинность и не доверяет тому, что говорит клиент
             async callApi(action, payload) {
-                try {
-                    const res = await fetch(API_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ initData: this.tg.initData, action, payload })
-                    });
-                    return await res.json();
-                } catch (e) {
-                    console.error('API error:', e);
-                    return { ok: false, error: 'network' };
-                }
+                // Serialize player mutations: clicking, buying and collecting must not race the state_version lock.
+                const readOnly = new Set(['load', 'referralsList', 'myWithdrawals']);
+                const run = async () => {
+                    const started = performance.now();
+                    try {
+                        const controller = new AbortController();
+                        const timer = setTimeout(() => controller.abort(), 12000);
+                        let res;
+                        try {
+                            res = await fetch(API_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ initData: this.tg.initData, action, payload }),
+                                signal: controller.signal
+                            });
+                        } finally { clearTimeout(timer); }
+                        const response = await res.json();
+                        if (!res.ok && response.ok !== false) response.ok = false;
+                        // An optimistic lock conflict guarantees no write, so it is safe to retry once.
+                        if (res.status === 409 && response.error === 'State updated elsewhere; retry') {
+                            const retry = await fetch(API_URL, {
+                                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ initData: this.tg.initData, action, payload })
+                            });
+                            return await retry.json();
+                        }
+                        return response;
+                    } catch (e) {
+                        console.error('API error:', action, e);
+                        return { ok: false, error: 'network' };
+                    } finally {
+                        const duration = Math.round(performance.now() - started);
+                        if (duration > 1500) console.warn('Slow game action:', action, duration + 'ms');
+                    }
+                };
+                if (readOnly.has(action)) return run();
+                const pending = this._mutationQueue || Promise.resolve();
+                const task = pending.catch(() => {}).then(run);
+                this._mutationQueue = task;
+                return task;
             },
 
             applyUserState(user) {
@@ -1218,7 +1247,6 @@
                     this.performClick(true);
                     const coinEl = e.currentTarget;
                     coinEl.classList.remove('impact');
-                    void coinEl.offsetWidth; // форсируем reflow, чтобы анимация перезапустилась при частых кликах
                     coinEl.classList.add('impact');
                     clearTimeout(this._impactTimeout);
                     this._impactTimeout = setTimeout(() => coinEl.classList.remove('impact'), 150);
@@ -1522,16 +1550,28 @@
             async buyClickPower() {
                 // Забираем накопленные клики и отправляем их вместе с покупкой —
                 // одним запросом вместо двух подряд
+                if (this.buyingUpgrade) return;
+                this.buyingUpgrade = true;
+                const button = document.getElementById('buyBtn1');
+                if (button) { button.disabled = true; button.innerText = '⏳ Գնում ենք...'; }
                 clearTimeout(this.syncTimeout);
+                this.syncTimeout = null;
                 const clicks = this.pendingClicks;
                 this.pendingClicks = 0;
 
                 const result = await this.callApi('buyUpgrade', { itemId: 1, clicks });
-
+                this.buyingUpgrade = false;
                 if (!result.ok) {
+                    if (result.error === 'network') this.pendingClicks += clicks;
                     if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('error');
-                    alert("Մետաղադրամները բավարար չեն:");
+                    const message = result.error === 'Not enough coins'
+                        ? 'Մետաղադրամները բավարար չեն։'
+                        : result.error === 'network' ? 'Կապի խնդիր։ Փորձեք կրկին։'
+                        : 'Գնումը չհաջողվեց։ Փորձեք կրկին։';
+                    if (this.tg.showAlert) this.tg.showAlert(message); else alert(message);
                     if (result.user) this.applyUserState(result.user);
+                    this.updateShopUI();
+                    if (this.pendingClicks) this.scheduleSync();
                     return;
                 }
 
@@ -1971,13 +2011,20 @@
             },
 
             async buyBusiness(businessId) {
+                if (this.buyingBusiness) return;
+                this.buyingBusiness = true;
+                const button = document.querySelector(`#businessesList button[onclick="app.buyBusiness(${businessId})"]`);
+                if (button) { button.disabled = true; button.innerText = '⏳ Գնում ենք...'; }
                 const result = await this.callApi('buyBusiness', { businessId });
-
+                this.buyingBusiness = false;
                 if (!result.ok) {
                     if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('error');
-                    if (this.tg.showAlert) this.tg.showAlert('Մետաղադրամները բավարար չեն կամ բիզնեսն արդեն ձեռք է բերված:');
-                    else alert('Մետաղադրամները բավարար չեն:');
+                    const message = result.error === 'Not enough coins' ? 'Մետաղադրամները բավարար չեն։'
+                        : result.error === 'Already owned' ? 'Դուք արդեն ունեք այս բիզնեսը։'
+                        : 'Կապի կամ սերվերի սխալ։ Փորձեք կրկին։';
+                    if (this.tg.showAlert) this.tg.showAlert(message); else alert(message);
                     if (result.user) this.applyUserState(result.user);
+                    this.renderBusinesses();
                     return;
                 }
 
