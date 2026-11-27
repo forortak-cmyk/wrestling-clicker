@@ -14,7 +14,7 @@ module.exports = async function handler(req, res) {
   const ymid = String(q.ymid || '');
   const match = /^(rc|rp)_([0-9]{1,18})_([a-zA-Z0-9-]{12,90})$/.exec(ymid);
   if (!match || String(q.zone_id) !== '11598709') return res.status(400).send('Invalid zone or event');
-  if (q.event_type !== 'impression' || q.reward_event_type !== 'valued')
+  if (!['impression', 'click'].includes(q.event_type) || q.reward_event_type !== 'valued')
     return res.status(200).send('Ignored non-rewardable event');
   if (q.telegram_id && String(q.telegram_id) !== match[2])
     return res.status(400).send('Telegram user mismatch');
@@ -22,7 +22,7 @@ module.exports = async function handler(req, res) {
   if (!Number.isFinite(estimated) || estimated <= 0 || estimated > 100)
     return res.status(400).send('Invalid estimated price');
   const kind = match[1] === 'rp' ? 'popup' : 'interstitial';
-  if (q.request_var && String(q.request_var) !== (kind === 'popup' ? 'bonus_popup' : 'bonus_ad'))
+  if (String(q.request_var || '') !== (kind === 'popup' ? '11598709_bonus_popup' : 'bonus_ad'))
     return res.status(400).send('Invalid placement');
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY)
