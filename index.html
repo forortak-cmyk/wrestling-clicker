@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Wrestling Clicker</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>    <link rel="preconnect" href="https://libtl.com" crossorigin>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="preconnect" href="https://libtl.com" crossorigin>
     <link rel="dns-prefetch" href="//libtl.com">
     <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='2/0.1/30/5/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1279,19 +1280,40 @@
             },
 
             scheduleSync() {
-                clearTimeout(this.syncTimeout);
-                this.syncTimeout = setTimeout(() => this.forceSync(), 1500);
+                // Throttle continuous tapping, rather than resetting the save timer on every tap.
+                if (this.syncTimeout || this.syncInFlight) return;
+                this.syncTimeout = setTimeout(() => {
+                    this.syncTimeout = null;
+                    void this.forceSync();
+                }, 800);
             },
 
             async forceSync() {
-                if (this.pendingClicks <= 0) return;
+                if (this.syncInFlight || this.pendingClicks <= 0) return;
+                clearTimeout(this.syncTimeout);
+                this.syncTimeout = null;
                 const clicks = this.pendingClicks;
                 this.pendingClicks = 0;
-
-                const result = await this.callApi('sync', { clicks });
-                if (result.ok) {
-                    // Подтверждаем реальным значением с сервера (на случай расхождений)
-                    this.applyUserState(result.user);
+                this.syncInFlight = true;
+                try {
+                    const result = await this.callApi('sync', { clicks });
+                    if (result.ok) {
+                        const newerClicks = this.pendingClicks;
+                        this.applyUserState(result.user);
+                        if (newerClicks) {
+                            this.state.score += newerClicks * this.state.clickPower;
+                            this.state.totalEarned += newerClicks * this.state.clickPower;
+                            this.state.xp += newerClicks;
+                            document.getElementById('score').innerText = this.state.score.toLocaleString();
+                            this.updateCharacterUI();
+                        }
+                    } else {
+                        this.pendingClicks += clicks;
+                        if (result.user) this.applyUserState(result.user);
+                    }
+                } finally {
+                    this.syncInFlight = false;
+                    if (this.pendingClicks > 0) this.scheduleSync();
                 }
             },
 
@@ -1827,7 +1849,7 @@
             renderWatchAdButton() {
  const btn=document.getElementById('watchAdBtn'),msg=document.getElementById('watchAdMsg');
  if(!btn)return;
- if(!this.rewardedReady){btn.disabled=true;btn.innerText='🔒 Ժամանակավորապես անհասանելի';if(msg)msg.innerText='Սպասում ենք գովազդային ցանցի անվտանգ հաստատմանը։';return;}
+ if(!this.rewardedReady){btn.disabled=true;btn.innerText='🔒 Ժամանակավորապես անհասանելի';if(msg)msg.innerText='Գովազդային պարգևատրումը դեռ ակտիվացված չէ։ Հասանելի կլինի միայն հաստատված դիտումների համար։';return;}
  const left=(this.state.lastAdRewardClaim||0)+this.AD_REWARD_COOLDOWN_MS-Date.now();
  btn.disabled=left>0;btn.innerText=left>0?'⏳ '+Math.ceil(left/1000)+' վրկ':'Դիտել գովազդ';
 },
@@ -1851,7 +1873,7 @@
             renderPopupRewardButton() {
  const btn=document.getElementById('popupRewardBtn'),msg=document.getElementById('popupRewardMsg');
  if(!btn)return;
- if(!this.rewardedReady){btn.disabled=true;btn.innerText='🔒 Ժամանակավորապես անհասանելի';if(msg)msg.innerText='Սպասում ենք գովազդային ցանցի անվտանգ հաստատմանը։';return;}
+ if(!this.rewardedReady){btn.disabled=true;btn.innerText='🔒 Ժամանակավորապես անհասանելի';if(msg)msg.innerText='Գովազդային պարգևատրումը դեռ ակտիվացված չէ։ Հասանելի կլինի միայն հաստատված դիտումների համար։';return;}
  const left=(this.state.lastPopupRewardClaim||0)+this.AD_REWARD_COOLDOWN_MS-Date.now();
  btn.disabled=left>0;btn.innerText=left>0?'⏳ '+Math.ceil(left/1000)+' վրկ':'Ստանալ';
 },
@@ -2024,32 +2046,26 @@
 
             async spinRoulette() {
                 const spinBtn = document.getElementById('spinBtn');
+                if (spinBtn.disabled) return;
                 spinBtn.disabled = true;
-
                 const wheel = document.getElementById('rouletteWheel');
                 const resultEl = document.getElementById('rouletteResult');
-
-                wheel.style.transform = `rotate(${Math.random() * 1080 + 1440}deg)`;
+                wheel.style.transition = 'transform .9s cubic-bezier(.12,.7,.2,1)';
+                wheel.style.transform = `rotate(${Math.random() * 720 + 1080}deg)`;
                 resultEl.innerText = "Անիվը պտտվում է...";
-
-                // Приз выбирает сервер — клиент только показывает анимацию
+                // A confirmed server prize is displayed immediately; no arbitrary 3-second hold.
                 const result = await this.callApi('spin');
-
-                setTimeout(() => {
-                    if (!result.ok) {
-                        resultEl.innerText = "Անիվը դեռ հասանելի չէ:";
-                        if (result.user) this.applyUserState(result.user);
-                        this.checkRouletteTimer();
-                        return;
-                    }
-
-                    this.applyUserState(result.user);
-                    resultEl.innerText = `🎉 Դուք շահեցիք ${result.prize.toLocaleString()} 💰!`;
-                    if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
+                if (!result.ok) {
+                    resultEl.innerText = result.error === 'network'
+                        ? 'Կապի խնդիր․ կրկին փորձեք։' : 'Անիվը դեռ հասանելի չէ։';
+                    if (result.user) this.applyUserState(result.user);
                     this.checkRouletteTimer();
-
-                    // Естественная пауза после колеса — раз в сутки, не раздражает
-                }, 3000);
+                    return;
+                }
+                this.applyUserState(result.user);
+                resultEl.innerText = `🎉 Դուք շահեցիք ${result.prize.toLocaleString()} 💰!`;
+                if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
+                this.checkRouletteTimer();
             },
 
             // ===== Боевой пропуск =====
