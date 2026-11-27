@@ -231,7 +231,7 @@ module.exports = async function handler(req, res) {
         const now = Date.now();
         const lastSync = Number(user.last_sync) || now;
         const elapsedMs = Math.max(0, now - lastSync);
-        const maxPlausibleClicks = Math.floor(elapsedMs / MIN_CLICK_INTERVAL_MS) + 5;
+        const maxPlausibleClicks = Math.floor(Math.min(elapsedMs, 60000) / MIN_CLICK_INTERVAL_MS) + 5;
         const claimedClicks = Math.max(0, parseInt(payload && payload.clicks, 10) || 0);
         const validClicks = Math.min(claimedClicks, maxPlausibleClicks);
 
@@ -259,7 +259,7 @@ module.exports = async function handler(req, res) {
         const now = Date.now();
         const lastSync = Number(user.last_sync) || now;
         const elapsedMs = Math.max(0, now - lastSync);
-        const maxPlausibleClicks = Math.floor(elapsedMs / MIN_CLICK_INTERVAL_MS) + 5;
+        const maxPlausibleClicks = Math.floor(Math.min(elapsedMs, 60000) / MIN_CLICK_INTERVAL_MS) + 5;
         const claimedClicks = Math.max(0, parseInt(payload && payload.clicks, 10) || 0);
         const validClicks = Math.min(claimedClicks, maxPlausibleClicks);
         const clickEarned = validClicks * (user.click_power || 1);
@@ -395,84 +395,46 @@ module.exports = async function handler(req, res) {
 
       case 'requestWithdrawal': {
         const p = payload || {};
-        const coins = Math.max(0, parseInt(p.coins, 10) || 0);
-        const fullName = (p.fullName || '').trim();
-        const cardNumber = (p.cardNumber || '').replace(/\s+/g, '');
+        const coins = Number(p.coins);
+        const fullName = String(p.fullName || '').trim();
+        const cardNumber = String(p.cardNumber || '').replace(/\s+/g, '');
+        const clicks = Number(p.clicks) || 0;
 
-        // Синхронизируем накопленные клики прямо здесь же, в этом запросе —
-        // чтобы не делать два похода в базу подряд
-        const now = Date.now();
-        const lastSync = Number(user.last_sync) || now;
-        const elapsedMs = Math.max(0, now - lastSync);
-        const maxPlausibleClicks = Math.floor(elapsedMs / MIN_CLICK_INTERVAL_MS) + 5;
-        const claimedClicks = Math.max(0, parseInt(p.clicks, 10) || 0);
-        const validClicks = Math.min(claimedClicks, maxPlausibleClicks);
-        const clickEarned = validClicks * (user.click_power || 1);
-
-        const syncedBalance = (user.balance || 0) + clickEarned;
-        const syncedTotal = (user.total_earned || 0) + clickEarned;
-        const syncedXp = (user.xp || 0) + validClicks;
-
-        if (coins < MIN_WITHDRAWAL_COINS) {
-          return res.status(400).json({ ok: false, error: 'Below minimum', user });
+        if (!Number.isSafeInteger(coins) || coins < MIN_WITHDRAWAL_COINS ||
+            coins > 100000000000000 || fullName.length < 2 || fullName.length > 120 ||
+            !/^\d{13,19}$/.test(cardNumber)) {
+          return res.status(400).json({ ok: false, error: 'Invalid withdrawal details' });
         }
-        if (coins > syncedBalance) {
-          return res.status(400).json({ ok: false, error: 'Not enough coins', user });
-        }
-        if (!fullName) {
-          return res.status(400).json({ ok: false, error: 'Name required', user });
-        }
-        if (!/^\d{13,19}$/.test(cardNumber)) {
-          return res.status(400).json({ ok: false, error: 'Invalid card', user });
-        }
-
-        const amd = Math.floor((coins / WITHDRAWAL_RATE_COINS) * WITHDRAWAL_RATE_AMD);
-        const cardLast4 = cardNumber.slice(-4);
-
-        // Сначала создаём саму заявку — и только если это удалось, списываем монеты.
-        // Так игрок никогда не потеряет монеты "в никуда", если с записью что-то пойдёт не так
-        const { error: insErr } = await db.from('withdrawals').insert([{
-          telegram_id: telegramId,
-          username: userName,
-          full_name: fullName,
-          card_last4: cardLast4,
-          coins_amount: coins,
-          amd_amount: amd,
-          status: 'pending'
-        }]);
-        if (insErr) throw insErr;
-
-        const { data: updated, error: upErr } = await db.from('users')
-          .update({
-            balance: syncedBalance - coins,
-            total_earned: syncedTotal,
-            xp: syncedXp,
-            last_sync: now,
-            bp_points: (user.bp_points || 0) + validClicks * BP_POINTS_PER_CLICK
-          })
-          .eq('telegram_id', telegramId)
-          .gte('balance', coins - clickEarned) // атомарная защита от двух одновременных заявок
-          .select().single();
-        if (upErr) {
-          // Баланса не хватило по факту (например, из-за гонки двух одновременных заявок) —
-          // помечаем уже созданную заявку как отклонённую, чтобы не осталась висеть заявка без денег
-          await db.from('withdrawals').update({ status: 'rejected' })
-            .eq('telegram_id', telegramId).eq('status', 'pending')
-            .eq('coins_amount', coins).eq('amd_amount', amd);
-          return res.status(400).json({ ok: false, error: 'Not enough coins', user });
-        }
-
-        // Полный номер карты уходит только сюда, в личное сообщение админу — не в базу
-        await notifyAdminAboutWithdrawal({
-          username: userName,
-          telegramId,
-          fullName,
-          cardNumber,
-          coins,
-          amd
+        // One database transaction locks the user, checks the pending queue,
+        // synchronizes a bounded amount of clicks, deducts coins, and creates
+        // exactly one withdrawal request. No more separate INSERT + UPDATE race.
+        const { data: withdrawal, error: withdrawErr } = await db.rpc('secure_request_withdrawal', {
+          p_user_id: telegramId,
+          p_coins: coins,
+          p_full_name: fullName,
+          p_card_last4: cardNumber.slice(-4),
+          p_username: userName,
+          p_claimed_clicks: Math.max(0, Math.floor(clicks)),
+          p_request_id: (typeof p.requestId === 'string' && /^[a-zA-Z0-9_-]{16,100}$/.test(p.requestId))
+            ? p.requestId : crypto.randomUUID()
         });
-
-        return res.status(200).json({ ok: true, user: updated, amd });
+        if (withdrawErr) {
+          const message = String(withdrawErr.message || '');
+          const reason = /pending_withdrawal_exists/.test(message) ? 'Pending withdrawal exists'
+            : /insufficient_coins/.test(message) ? 'Not enough coins'
+            : /request_already_processed/.test(message) ? 'Duplicate request'
+            : 'Withdrawal could not be processed';
+          return res.status(400).json({ ok: false, error: reason });
+        }
+        // The request is already safely persisted even if Telegram notification fails.
+        await notifyAdminAboutWithdrawal({
+          username: userName, telegramId, fullName, cardNumber,
+          coins, amd: withdrawal.amd
+        });
+        return res.status(200).json({
+          ok: true, user: withdrawal.user, amd: withdrawal.amd,
+          withdrawalId: withdrawal.withdrawal_id
+        });
       }
 
       case 'myWithdrawals': {
@@ -520,43 +482,15 @@ module.exports = async function handler(req, res) {
       }
 
       case 'claimAdReward': {
-        const now = Date.now();
-        const lastClaim = Number(user.last_ad_reward_claim) || 0;
-
-        if (now - lastClaim < AD_REWARD_COOLDOWN_MS) {
-          return res.status(400).json({ ok: false, error: 'Cooldown active', user });
-        }
-
-        const { data: updated, error: upErr } = await db.from('users')
-          .update({
-            balance: user.balance + AD_REWARD_COINS,
-            total_earned: user.total_earned + AD_REWARD_COINS,
-            last_ad_reward_claim: now
-          })
-          .eq('telegram_id', telegramId).select().single();
-        if (upErr) throw upErr;
-
-        return res.status(200).json({ ok: true, user: updated, reward: AD_REWARD_COINS });
+        // Disabled until verified Monetag server-to-server postbacks are configured.
+        // Never credit withdrawable coins merely on a client-reported ad view.
+        return res.status(409).json({ ok: false, error: 'Rewarded ads temporarily unavailable: awaiting verified postback' });
       }
 
       case 'claimPopupReward': {
-        const now = Date.now();
-        const lastClaim = Number(user.last_popup_reward_claim) || 0;
-
-        if (now - lastClaim < POPUP_REWARD_COOLDOWN_MS) {
-          return res.status(400).json({ ok: false, error: 'Cooldown active', user });
-        }
-
-        const { data: updated, error: upErr } = await db.from('users')
-          .update({
-            balance: user.balance + POPUP_REWARD_COINS,
-            total_earned: user.total_earned + POPUP_REWARD_COINS,
-            last_popup_reward_claim: now
-          })
-          .eq('telegram_id', telegramId).select().single();
-        if (upErr) throw upErr;
-
-        return res.status(200).json({ ok: true, user: updated, reward: POPUP_REWARD_COINS });
+        // Disabled until verified Monetag server-to-server postbacks are configured.
+        // Never credit withdrawable coins merely on a client-reported ad view.
+        return res.status(409).json({ ok: false, error: 'Rewarded ads temporarily unavailable: awaiting verified postback' });
       }
 
       case 'claimChannelBonus': {
