@@ -1,5 +1,7 @@
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
+// Reuse connection configuration across warm serverless invocations.
+const db = createClient(process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co', process.env.SUPABASE_SERVICE_ROLE_KEY || '');
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const ADMIN_TELEGRAM_ID = process.env.ADMIN_TELEGRAM_ID;
@@ -133,8 +135,6 @@ module.exports = async function handler(req, res) {
 
   const telegramId = tgUser.id;
   const userName = tgUser.first_name || 'Խաղացող';
-
-  const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   try {
     let { data: user, error } = await db.from('users').select('*').eq('telegram_id', telegramId).maybeSingle();
@@ -367,7 +367,7 @@ module.exports = async function handler(req, res) {
           return res.status(400).json({ ok: false, error: 'Cooldown active', user });
         }
 
-        const prize = SPIN_PRIZES[Math.floor(Math.random() * SPIN_PRIZES.length)];
+        const prize = SPIN_PRIZES[crypto.randomInt(SPIN_PRIZES.length)];
 
         const { data: updated, error: upErr } = await db.from('users')
           .update({
