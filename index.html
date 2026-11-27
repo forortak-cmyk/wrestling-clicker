@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Wrestling Clicker</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>    <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='2/0.1/30/5/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>    <link rel="preconnect" href="https://libtl.com" crossorigin>
+    <link rel="dns-prefetch" href="//libtl.com">
+    <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='2/0.1/30/5/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -798,6 +800,39 @@
         // Non-rewarded In-app Interstitial is auto-initialized by Monetag
         // when the async SDK script loads (data-auto). No calls before SDK readiness.
 
+        // Prepare one ad in the background without blocking gameplay.
+        // The SDK controls actual in-app display frequency via data-auto.
+        const adPreloader = {
+            loading: null,
+            ready: false,
+            lastAttempt: 0,
+            async prepare() {
+                if (this.ready) return true;
+                if (this.loading) return this.loading;
+                if (typeof window.show_11598709 !== 'function' || !navigator.onLine) return false;
+                // No aggressive polling when the ad provider has no inventory.
+                if (Date.now() - this.lastAttempt < 20000) return false;
+                this.lastAttempt = Date.now();
+                this.loading = window.show_11598709({ type: 'preload', timeout: 5 })
+                    .then(() => { this.ready = true; return true; })
+                    .catch(() => false)
+                    .finally(() => { this.loading = null; });
+                return this.loading;
+            },
+            start() {
+                const sdk = document.getElementById('monetag-sdk');
+                if (typeof window.show_11598709 === 'function') {
+                    void this.prepare();
+                } else if (sdk && window.monetagSdkLoad !== 'failed') {
+                    sdk.addEventListener('load', () => { void this.prepare(); }, { once: true });
+                }
+            }
+        };
+        window.addEventListener('online', () => { void adPreloader.prepare(); });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) void adPreloader.prepare();
+        });
+
         // Экранирует HTML-спецсимволы — защита от вставки чужого вредоносного кода
         // через имя пользователя Telegram (например, если кто-то поставит себе имя со скриптом)
         function escapeHtml(str) {
@@ -885,6 +920,8 @@
                 });
 
                 this.setupEventListeners();
+                // A single non-blocking background preload; the game stays interactive.
+                adPreloader.start();
                 // In-app ads initialize from the SDK tag, independent of load timing.
                 fetch('/api/rewarded-status',{cache:'no-store'})
                   .then(r=>r.json()).then(x=>{this.rewardedReady=Boolean(x.enabled);this.renderWatchAdButton();this.renderPopupRewardButton();})
@@ -2030,10 +2067,8 @@
           }
           el.textContent += '\nПроверяю наличие объявления...';
           try {
-            await Promise.race([
-              window.show_11598709({type:'preload',requestVar:'diagnostics'}),
-              new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timeout 15s')),15000))
-            ]);
+            const prepared = adPreloader.ready || await adPreloader.prepare();
+            if (!prepared) throw new Error('Объявление пока не подготовлено (или временно недоступно)');
             el.textContent += '\nPreload: OK (автопоказ не гарантирован)';
           } catch(e) {
             el.textContent += '\nPreload: ' + String((e && e.message)||e).slice(0,180);
