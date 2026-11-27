@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Wrestling Clicker</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>    <script async src='//libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709'></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>    <script async src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='2/0.1/30/5/0'></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -786,28 +786,8 @@
     <script>
         const API_URL = '/api/game';
 
-        // Monetag in-app ads are regular (no cashable coin reward).
-        // Configure the frequency-capped placement only once per session.
-        let inAppAdsConfigured = false;
-        async function showInterstitialAd() {
-            if (inAppAdsConfigured) return false;
-            const show = window.show_11598709;
-            if (typeof show !== 'function') return false;
-            try {
-                await show({
-                    type: 'inApp',
-                    inAppSettings: {
-                        frequency: 2, capping: 0.1, interval: 30,
-                        timeout: 5, everyPage: false
-                    }
-                });
-                inAppAdsConfigured = true;
-                return true;
-            } catch (e) {
-                console.warn('[Monetag] In-app ad setup unavailable');
-                return false;
-            }
-        }
+        // Non-rewarded In-app Interstitial is auto-initialized by Monetag
+        // when the async SDK script loads (data-auto). No calls before SDK readiness.
 
         // Экранирует HTML-спецсимволы — защита от вставки чужого вредоносного кода
         // через имя пользователя Telegram (например, если кто-то поставит себе имя со скриптом)
@@ -896,8 +876,7 @@
                 });
 
                 this.setupEventListeners();
-                // Initialize the non-rewarded Monetag format when SDK becomes ready.
-                setTimeout(() => { showInterstitialAd(); }, 1500);
+                // In-app ads initialize from the SDK tag, independent of load timing.
                 fetch('/api/rewarded-status',{cache:'no-store'})
                   .then(r=>r.json()).then(x=>{this.rewardedReady=Boolean(x.enabled);this.renderWatchAdButton();this.renderPopupRewardButton();})
                   .catch(()=>{this.rewardedReady=false;this.renderWatchAdButton();this.renderPopupRewardButton();});
@@ -1024,7 +1003,6 @@
                 this.clicksSinceLastAd += 1;
                 if (this.clicksSinceLastAd >= this.CLICKS_PER_AD) {
                     this.clicksSinceLastAd = 0;
-                    showInterstitialAd();
                 }
             },
 
@@ -1291,7 +1269,6 @@
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
 
                 // Естественная пауза после апгрейда — хороший момент для рекламы
-                showInterstitialAd();
             },
 
             copyMyId() {
@@ -1824,7 +1801,6 @@
                     this.checkRouletteTimer();
 
                     // Естественная пауза после колеса — раз в сутки, не раздражает
-                    showInterstitialAd();
                 }, 3000);
             },
 
