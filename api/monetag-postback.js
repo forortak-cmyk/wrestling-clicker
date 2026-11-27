@@ -11,9 +11,14 @@ module.exports = async function handler(req, res) {
     return res.status(401).send('Unauthorized');
 
   const q = req.query || {};
+  if (String(q.zone_id) !== '11598709') return res.status(400).send('Invalid zone');
+  // Ordinary game interstitials have no ymid: they produce ad revenue,
+  // but must not mint withdrawable coins. Acknowledge to avoid retries.
+  if (String(q.request_var || '') === 'game_interstitial')
+    return res.status(200).send('Regular non-rewarded ad');
   const ymid = String(q.ymid || '');
   const match = /^(rc|rp)_([0-9]{1,18})_([a-zA-Z0-9-]{12,90})$/.exec(ymid);
-  if (!match || String(q.zone_id) !== '11598709') return res.status(400).send('Invalid zone or event');
+  if (!match) return res.status(200).send('No valid reward identifier');
   if (!['impression', 'click'].includes(q.event_type) || q.reward_event_type !== 'valued')
     return res.status(200).send('Ignored non-rewardable event');
   if (q.telegram_id && String(q.telegram_id) !== match[2])
