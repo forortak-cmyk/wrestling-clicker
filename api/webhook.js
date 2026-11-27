@@ -28,65 +28,79 @@ module.exports = async function handler(req, res) {
     return res.status(200).send('OK');
   }
 
-  // Оплата прошла — зачисляем то, что купили (Premium Pass или пакет монет)
+  // Confirm real Telegram Stars transactions with the Bot API before minting coins.
+  // The charge ID is unique and is recorded atomically, so webhook retries are safe.
   if (message && message.successful_payment) {
     const sp = message.successful_payment;
     const chatId = message.chat.id;
-
-    let parsed = null;
-    try { parsed = JSON.parse(sp.invoice_payload); } catch { parsed = null; }
-
-    if (parsed && parsed.u) {
-      const { createClient } = require('@supabase/supabase-js');
-      const SUPABASE_URL = process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co';
-      const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-      if (SUPABASE_SERVICE_ROLE_KEY) {
-        const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-        try {
-          if (parsed.t === 'pass') {
-            await db.from('users').update({ bp_premium: true }).eq('telegram_id', parsed.u);
-            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                chat_id: chatId,
-                text: '🎖 Պրեմիում անցագիրը ակտիվացված է։ Բոլոր բարձրակարգ մրցանակները հասանելի են ձեզ այս սեզոնի ընթացքում 💪'
-              })
-            });
-          } else if (parsed.t === 'coins') {
-            const { COIN_PACKAGES, QUICK_COIN_PACKAGES } = require('./battlepass-config');
-            const pack = [...COIN_PACKAGES, ...QUICK_COIN_PACKAGES].find(p => p.id === parsed.p);
-            if (pack) {
-              const { data: u } = await db.from('users')
-                .select('balance, total_earned').eq('telegram_id', parsed.u).maybeSingle();
-              if (u) {
-                await db.from('users').update({
-                  balance: (u.balance || 0) + pack.coins,
-                  total_earned: (u.total_earned || 0) + pack.coins
-                }).eq('telegram_id', parsed.u);
-
-                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    chat_id: chatId,
-                    text: `💰 Ստացել եք ${pack.coins.toLocaleString('ru-RU')} մետաղադրամ: Շնորհակալությու՛ն գնման համար!`
-                  })
-                });
-              }
-            }
-          }
-        } catch (e) {
-          console.error('Failed to process successful_payment:', e);
-        }
-      } else {
-        console.error('Missing SUPABASE_SERVICE_ROLE_KEY — cannot credit payment', parsed);
-      }
+    let payload;
+    try { payload = JSON.parse(sp.invoice_payload); } catch { return res.status(200).send('Ignored'); }
+    const payerId = message.from && message.from.id;
+    const { COIN_PACKAGES, QUICK_COIN_PACKAGES, PREMIUM_PASS_PRICE_STARS } = require('./battlepass-config');
+    const pack = payload.t === 'coins'
+      ? [...COIN_PACKAGES, ...QUICK_COIN_PACKAGES].find(p => p.id === payload.p)
+      : null;
+    const expectedStars = payload.t === 'pass' ? PREMIUM_PASS_PRICE_STARS : pack && pack.stars;
+    if (!payerId || Number(payload.u) !== Number(payerId) ||
+        !['pass','coins'].includes(payload.t) ||
+        !Number.isInteger(expectedStars) || sp.currency !== 'XTR' ||
+        Number(sp.total_amount) !== expectedStars ||
+        typeof sp.telegram_payment_charge_id !== 'string') {
+      console.error('Stars payment shape, payer or amount invalid');
+      return res.status(400).send('Invalid payment');
     }
+    const SUPABASE_URL = process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co';
+    const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!BOT_TOKEN || !SERVICE_KEY) return res.status(503).send('Payment backend unavailable');
 
-    return res.status(200).send('OK');
+    try {
+      // This is a trusted server-to-server response, unlike the incoming webhook body.
+      const url = `https://api.telegram.org/bot${BOT_TOKEN}/getStarTransactions?limit=100`;
+      const tgRes = await fetch(url, { signal: AbortSignal.timeout(9000) });
+      const tg = await tgRes.json();
+      if (!tg.ok || !Array.isArray(tg.result && tg.result.transactions)) {
+        return res.status(503).send('Telegram payment verification pending');
+      }
+      const match = tg.result.transactions.find(tx =>
+        tx.id === sp.telegram_payment_charge_id &&
+        tx.amount === expectedStars &&
+        tx.source && tx.source.type === 'user' &&
+        tx.source.transaction_type === 'invoice_payment' &&
+        Number(tx.source.user && tx.source.user.id) === Number(payerId) &&
+        tx.source.invoice_payload === sp.invoice_payload &&
+        !tx.receiver
+      );
+      if (!match) return res.status(503).send('Payment not verified yet');
+
+      const { createClient } = require('@supabase/supabase-js');
+      const db = createClient(SUPABASE_URL, SERVICE_KEY);
+      const { data, error } = await db.rpc('secure_credit_stars_payment', {
+        p_charge_id: sp.telegram_payment_charge_id,
+        p_user_id: payerId,
+        p_type: payload.t,
+        p_stars: expectedStars,
+        p_coins: pack ? pack.coins : 0
+      });
+      if (error) {
+        console.error('Atomic credit failed:', error.message);
+        return res.status(503).send('Payment credit pending');
+      }
+      if (data && data.credited) {
+        const msg = payload.t === 'pass'
+          ? '🎖 Պրեմիում անցագիրը ակտիվացված է։'
+          : `💰 Ստացել եք ${pack.coins.toLocaleString('ru-RU')} մետաղադրամ։ Շնորհակալությու՛ն գնման համար։`;
+        try {
+          await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: chatId, text: msg })
+          });
+        } catch (notifyError) { console.error('Payment receipt notification failed'); }
+      }
+      return res.status(200).send('OK');
+    } catch (e) {
+      console.error('Payment verification error:', e.message);
+      return res.status(503).send('Payment verification pending');
+    }
   }
 
   if (message && message.text === '/start') {
