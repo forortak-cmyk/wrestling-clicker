@@ -2,6 +2,9 @@
   "functions": {
     "api/broadcast.js": {
       "maxDuration": 60
+    },
+    "api/contest-broadcast.js": {
+      "maxDuration": 60
     }
   }
 }
