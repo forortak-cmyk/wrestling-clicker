@@ -4,7 +4,7 @@ const { createClient } = require('@supabase/supabase-js');
 const CAMPAIGN = 'wrestler_contest_start_20261129';
 const EXPECTED_BOT = 'Wrestler_clicker_bot';
 const HARD_END = Date.parse('2026-11-29T20:00:00Z');
-const BATCH_SIZE = 4;
+const BATCH_SIZE = 12;
 
 function authorized(token) {
   const expected = process.env.BROADCAST_RUN_KEY;

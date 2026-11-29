@@ -51,7 +51,7 @@ function harness(options = {}) {
   const db = { from: table => new Query(table), rpc: (name, args) => {
     assert.equal(name, 'claim_broadcast_batch');
     assert.equal(args.p_campaign, CAMPAIGN);
-    assert.equal(args.p_limit, 4);
+    assert.equal(args.p_limit, 12);
     return new Query(null, args);
   } };
   const fakeFetch = async (url, init) => {
@@ -62,6 +62,7 @@ function harness(options = {}) {
       username: options.wrongBot ? 'Different_bot' : 'Wrestler_clicker_bot' } }) };
     assert.equal(method, 'sendMessage');
     sends.push(body);
+    if (options.advancePerSendMs) now += options.advancePerSendMs;
     if (options.advanceAfterFirst && sends.length === 1) now = Date.parse(END);
     if (options.transportFailure && sends.length === 1) throw new Error('socket disconnected');
     if (options.rejectFirst && sends.length === 1) return { ok: false, json: async () => ({ ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' }) };
@@ -191,4 +192,19 @@ test('delivery-log failure stops the batch while reporting real Telegram accepta
   assert.equal(h.rows[0].status, 'sending');
   assert.ok(h.rows.slice(1).every(row => row.status === 'pending'));
   assert.equal(h.campaign.status, 'halted');
+});
+
+test('a twelve-recipient batch releases untouched rows when the soft time budget is exhausted', async () => {
+  const h = harness({ count: 12, advancePerSendMs: 18000 });
+  const r = await h.invoke();
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.body.status, 'running');
+  assert.equal(r.body.resume, true);
+  assert.equal(r.body.batch.claimed, 12);
+  assert.equal(r.body.batch.sent, 2);
+  assert.equal(h.sends.length, 2);
+  assert.equal(r.body.stats.pending, 10);
+  assert.equal(r.body.stats.sending, 0);
+  assert.ok(h.rows.slice(0, 2).every(row => row.status === 'sent'));
+  assert.ok(h.rows.slice(2).every(row => row.status === 'pending'));
 });
