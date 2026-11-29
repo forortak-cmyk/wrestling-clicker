@@ -86,7 +86,10 @@ function verifyTelegramInitData(initData, botToken) {
   const userJson = params.get('user');
   if (!userJson) return null;
   try {
-    return JSON.parse(userJson);
+    return {
+      user: JSON.parse(userJson),
+      acquisitionSource: params.get('start_param') === 'src_tiktok' ? 'tiktok' : null
+    };
   } catch {
     return null;
   }
@@ -128,7 +131,8 @@ module.exports = async function handler(req, res) {
 
   const { initData, action, payload } = req.body || {};
 
-  const tgUser = verifyTelegramInitData(initData, BOT_TOKEN);
+  const launch = verifyTelegramInitData(initData, BOT_TOKEN);
+  const tgUser = launch && launch.user;
   if (!tgUser || !tgUser.id) {
     return res.status(401).json({ ok: false, error: 'Invalid Telegram signature' });
   }
@@ -144,6 +148,8 @@ module.exports = async function handler(req, res) {
       const { data: created, error: insertErr } = await db.from('users').insert([{
         telegram_id: telegramId,
         username: userName,
+        // Record the signed source only on account creation; never reattribute a returning player.
+        ...(launch.acquisitionSource ? { acquisition_source: launch.acquisitionSource } : {}),
         balance: 0,
         total_earned: 0,
         click_power: 1,
