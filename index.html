@@ -849,8 +849,8 @@
             <h2 style="margin-bottom: 4px; font-size: 18px;">💸 Գումարի հանում</h2>
 
             <div class="ref-banner" style="text-align: left; padding: 14px 16px;">
-                <p style="font-size: 13px; margin-bottom: 4px;">Փոխարժեք՝ <span class="ref-bonus-highlight">250,000,000 💰 = 750 ֏</span></p>
-                <p style="font-size: 13px;">Նվազագույն հայտը՝ <span class="ref-bonus-highlight">750 ֏</span> (250,000,000 💰)</p>
+                <p style="font-size: 13px; margin-bottom: 4px;">Փոխարժեք՝ <span class="ref-bonus-highlight">250,000,000 💰 = 2,500 ֏</span></p>
+                <p style="font-size: 13px;">Նվազագույն հայտը՝ <span class="ref-bonus-highlight">2,500 ֏</span> (250,000,000 💰)</p>
             </div>
 
             <div class="ref-banner" style="background: var(--bg-header-2); text-align: left; padding: 16px;">
@@ -1065,7 +1065,7 @@
             syncTimeout: null,
             MAX_POWER: 750,
             WITHDRAW_RATE_COINS: 250000000,
-            WITHDRAW_RATE_AMD: 750,
+            WITHDRAW_RATE_AMD: 2500,
             MIN_WITHDRAW_COINS: 250000000,
             timerInterval: null,
             dataLoaded: false,
@@ -1344,7 +1344,7 @@
                 const preview = document.getElementById('withdrawAmdPreview');
                 if (!input || !preview) return;
                 const coins = Math.max(0, parseInt(input.value, 10) || 0);
-                const amd = Math.floor((coins / this.WITHDRAW_RATE_COINS) * this.WITHDRAW_RATE_AMD);
+                const amd = Math.floor(coins / (this.WITHDRAW_RATE_COINS / this.WITHDRAW_RATE_AMD));
                 preview.innerText = `= ${amd.toLocaleString()} ֏`;
             },
 
@@ -1360,7 +1360,7 @@
 
                 if (coins < this.MIN_WITHDRAW_COINS) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = `Նվազագույնը՝ ${this.MIN_WITHDRAW_COINS.toLocaleString()} 💰 (750 ֏):`;
+                    msgEl.innerText = `Նվազագույնը՝ ${this.MIN_WITHDRAW_COINS.toLocaleString()} 💰 (${this.WITHDRAW_RATE_AMD.toLocaleString()} ֏):`;
                     return;
                 }
                 if (coins > this.state.score) {
