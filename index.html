@@ -1272,7 +1272,7 @@
 
             scheduleSync() {
                 // Throttle continuous tapping, rather than resetting the save timer on every tap.
-                if (this.syncTimeout || this.syncInFlight) return;
+                if (this.syncTimeout || this.syncInFlight || this.buyingUpgrade) return;
                 this.syncTimeout = setTimeout(() => {
                     this.syncTimeout = null;
                     void this.forceSync();
@@ -1280,7 +1280,7 @@
             },
 
             async forceSync() {
-                if (this.syncInFlight || this.pendingClicks <= 0) return;
+                if (this.syncInFlight || this.buyingUpgrade || this.pendingClicks <= 0) return;
                 clearTimeout(this.syncTimeout);
                 this.syncTimeout = null;
                 const clicks = this.pendingClicks;
@@ -1522,26 +1522,37 @@
                 const clicks = this.pendingClicks;
                 this.pendingClicks = 0;
 
-                const result = await this.callApi('buyUpgrade', { itemId: 1, clicks });
-                this.buyingUpgrade = false;
-                if (!result.ok) {
+                try {
+                    const result = await this.callApi('buyUpgrade', { itemId: 1, clicks });
+                    // Only a definitive response can tell whether the server
+                    // accepted taps. A transport error keeps the existing retry path.
                     if (result.error === 'network') this.pendingClicks += clicks;
-                    if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('error');
-                    const message = result.error === 'Not enough coins'
-                        ? 'Մետաղադրամները բավարար չեն։'
-                        : result.error === 'network' ? 'Կապի խնդիր։ Փորձեք կրկին։'
-                        : 'Գնումը չհաջողվեց։ Փորձեք կրկին։';
-                    if (this.tg.showAlert) this.tg.showAlert(message); else alert(message);
-                    if (result.user) this.applyUserState(result.user);
+                    if (result.user) {
+                        this.applyUserState(result.user);
+                        const newerClicks = this.pendingClicks;
+                        if (newerClicks) {
+                            this.state.score += newerClicks * this.state.clickPower;
+                            this.state.totalEarned += newerClicks * this.state.clickPower;
+                            this.state.xp += newerClicks;
+                            document.getElementById('score').innerText = this.state.score.toLocaleString();
+                            this.updateCharacterUI();
+                        }
+                    }
+                    if (!result.ok) {
+                        if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('error');
+                        const message = result.error === 'Not enough coins'
+                            ? 'Մետաղադրամները բավարար չեն։'
+                            : result.error === 'network' ? 'Կապի խնդիր։ Փորձեք կրկին։'
+                            : 'Գնումը չհաջողվեց։ Փորձեք կրկին։';
+                        if (this.tg.showAlert) this.tg.showAlert(message); else alert(message);
+                    } else if (this.tg.HapticFeedback) {
+                        this.tg.HapticFeedback.notificationOccurred('success');
+                    }
+                } finally {
+                    this.buyingUpgrade = false;
                     this.updateShopUI();
                     if (this.pendingClicks) this.scheduleSync();
-                    return;
                 }
-
-                this.applyUserState(result.user);
-                if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-
-                // Естественная пауза после апгрейда — хороший момент для рекламы
             },
 
             copyMyId() {
