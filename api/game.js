@@ -263,30 +263,34 @@ module.exports = async function handler(req, res) {
         const clickEarned = validClicks * (user.click_power || 1);
 
         const syncedBalance = (user.balance || 0) + clickEarned;
-        const syncedTotal = (user.total_earned || 0) + clickEarned;
-        const syncedXp = (user.xp || 0) + validClicks;
-
-        if (user.click_power + item.powerAdd > MAX_POWER) {
-          return res.status(400).json({ ok: false, error: 'Max power reached', user });
-        }
         const cost = user.click_power * item.costMultiplier;
-        if (syncedBalance < cost) {
-          return res.status(400).json({ ok: false, error: 'Not enough coins', user });
+        const decline = user.click_power + item.powerAdd > MAX_POWER
+          ? 'Max power reached'
+          : syncedBalance < cost ? 'Not enough coins' : null;
+
+        // A declined purchase never spends coins, but still acknowledges
+        // legitimate taps bundled with it. Save the two outcomes atomically.
+        if (decline && validClicks === 0) {
+          return res.status(400).json({ ok: false, error: decline, user, acceptedClicks: 0 });
         }
+        const nextState = {
+          balance: decline ? syncedBalance : syncedBalance - cost,
+          total_earned: (user.total_earned || 0) + clickEarned,
+          xp: (user.xp || 0) + validClicks,
+          last_sync: now,
+          bp_points: (user.bp_points || 0) + validClicks * BP_POINTS_PER_CLICK
+        };
+        if (!decline) nextState.click_power = user.click_power + item.powerAdd;
 
         const { data: updated, error: upErr } = await db.from('users')
-          .update({
-            balance: syncedBalance - cost,
-            total_earned: syncedTotal,
-            xp: syncedXp,
-            click_power: user.click_power + item.powerAdd,
-            last_sync: now,
-            bp_points: (user.bp_points || 0) + validClicks * BP_POINTS_PER_CLICK
-          })
+          .update(nextState)
           .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
-        return res.status(200).json({ ok: true, user: updated });
+        if (decline) {
+          return res.status(400).json({ ok: false, error: decline, user: updated, acceptedClicks: validClicks });
+        }
+        return res.status(200).json({ ok: true, user: updated, acceptedClicks: validClicks });
       }
 
       case 'buyVoucher': {
