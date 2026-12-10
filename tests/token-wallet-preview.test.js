@@ -25,3 +25,16 @@ test('an unavailable database returns a non-definitive retryable outcome',async(
   const r=await walletPreviewRequest({async rpc(){return {error:{code:'missing_rpc'}}}},fixture,8,'tokenExchange',{requestId:'request-00000088'});
   a.equal(r.status,503); a.equal(r.body.definitive,undefined);
 });
+test('preview tap telemetry is default off and can only record the authenticated player',async()=>{
+  const {previewTapSync}=require('../api/token-wallet-preview');
+  const payload={batchId:'valid-tap-batch-77',clicks:4,manual:2,playerId:7};
+  a.equal((await previewTapSync({rpc(){a.fail('default off');}},fixture,8,payload,1)).status,404);
+  const enabled={...fixture,WC_TOKEN_WALLET_TAP_AUDIT_PREVIEW:'1'};
+  const db={async rpc(name,p){
+    a.equal(name,'wc_wallet_v1_preview_sync');
+    a.deepEqual(p,{p_player:'8',p_batch:payload.batchId,p_clicks:4,p_manual:2,p_bp_per_tap:1});
+    return {data:{ok:true,acceptedManualCandidates:2}};
+  }};
+  a.equal((await previewTapSync(db,enabled,8,payload,1)).status,200);
+  a.equal((await previewTapSync({rpc(){a.fail('invalid count');}},enabled,8,{...payload,manual:5},1)).status,400);
+});
