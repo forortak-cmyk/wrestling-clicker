@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const a=require('node:assert/strict');
-const {walletOperations,isWalletOperator}=require('../api/token-wallet-operations');
+const {walletOperations,isWalletOperator}=require('../lib/token-wallet-operations');
 const env={VERCEL_ENV:'preview',WC_TOKEN_WALLET_PREVIEW:'1',WC_TOKEN_WALLET_ADMIN_PREVIEW:'1',WC_TOKEN_WALLET_STAGING_PROJECT:'abcdefghijklmnopqrst',SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',ADMIN_TELEGRAM_ID:'7'};
 const poison={from(){a.fail('must not reach database')},rpc(){a.fail('must not reach database')}};
 test('queue/admin settlement are restricted to the authenticated configured owner and preview',async()=>{
