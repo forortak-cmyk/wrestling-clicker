@@ -25,4 +25,15 @@ async function walletPreviewRequest(db,env,player,action,payload) {
   if(error||!data||typeof data!=='object') return {status:503,body:{ok:false,error:'Wallet unavailable'}};
   return {status:data.ok===true?200:data.enabled===false?404:409,body:data};
 }
-module.exports={previewEnabled,isWalletAction,walletPreviewRequest};
+async function previewTapSync(db,env,player,payload,pointsPerTap) {
+  if (!previewEnabled(env) || env.WC_TOKEN_WALLET_TAP_AUDIT_PREVIEW !== '1') return {status:404,body:{ok:false,definitive:true}};
+  const {batchId,clicks,manual}=payload??{};
+  if (typeof batchId!=='string' || !requestPattern.test(batchId) || !Number.isSafeInteger(clicks) ||
+      clicks<1 || clicks>4096 || !Number.isSafeInteger(manual) || manual<0 || manual>clicks) {
+    return {status:400,body:{ok:false,definitive:true,error:'Invalid tap batch'}};
+  }
+  const {data,error}=await db.rpc('wc_wallet_v1_preview_sync',{p_player:String(player),p_batch:batchId,p_clicks:clicks,p_manual:manual,p_bp_per_tap:pointsPerTap});
+  if(error||!data||typeof data!=='object')return {status:503,body:{ok:false,error:'Tap audit unavailable'}};
+  return {status:data.ok===true?200:404,body:data};
+}
+module.exports={previewEnabled,isWalletAction,walletPreviewRequest,previewTapSync};
