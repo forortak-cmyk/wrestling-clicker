@@ -866,6 +866,9 @@
                     <p id="tokenActionState" role="status" class="wallet-sub"></p>
                     <button type="button" class="wallet-link" onclick="app.switchView('token-help')">Կանոններ և աջակցություն</button>
                     <button type="button" id="tokenRefreshBtn" class="wallet-link" style="margin-inline-start:12px">Թարմացնել</button>
+                </div><div class="ref-banner" style="text-align:left">
+                    <h3>Ժետոններով դուրսբերման հայտեր</h3>
+                    <div id="tokenPayoutHistory" role="status" class="wallet-sub"></div>
                 </div>
             </div>
             <div id="legacyWithdrawal">
@@ -939,6 +942,7 @@
 
         <!-- 5. Profile View -->
         <div id="profile-view" class="view">
+            <div id="tokenAdminEntry" class="token-wallet" hidden><button type="button" class="action-btn" onclick="app.switchView('token-admin'); walletOps?.queue()">Փորձնական հայտերի կառավարում</button></div>
             <h2 style="font-size: 18px; margin-bottom: 15px; color: #fff;">👤 Հաշվի կարգավիճակ</h2>
             <div id="tokenProfile" class="token-wallet" hidden>
                 <div class="ref-banner" style="text-align:left">
@@ -971,6 +975,13 @@
             </button>
         </div>
 
+        <div id="token-admin-view" class="view">
+            <div id="tokenAdminPane" class="token-wallet" hidden>
+                <h2>Փորձնական հայտեր</h2>
+                <p class="wallet-sub">Միայն փորձարկում։ Իրական փոխանցումներ չկան։</p>
+                <div id="tokenAdminRows" role="status"></div>
+            </div>
+        </div>
         <div id="token-help-view" class="view">
             <div id="tokenHelp" class="token-wallet" hidden>
                 <h2 style="font-size:20px;margin-bottom:12px">📜 Կանոններ և աջակցություն</h2>
@@ -1039,6 +1050,7 @@
     </div>
 
     <script src="/token-wallet-ui.js"></script>
+    <script src="/token-wallet-ops-ui.js"></script>
     <script>
         const API_URL = '/api/game';
 
@@ -1380,6 +1392,7 @@
                 if (viewName === 'referrals') this.loadReferralsData();
                 if (viewName === 'business' || viewName === 'profile') {
                     walletUI?.enter(viewName);
+                    if (viewName === 'business') walletOps?.history();
                     if (viewName === 'business' && (!walletUI || !document.getElementById('tokenWithdrawal').hidden)) this.loadWithdrawalHistory();
                 }
                 if (viewName === 'profile') this.updateProfileUI();
@@ -1665,6 +1678,7 @@
 
                 this.walletTapCapture = result.features?.tokenPreviewTapAudit === true;
                 walletUI?.configure(result.features?.tokenWallet === true);
+                walletOps?.configure(result.features?.tokenWallet === true, result.features?.tokenWalletAdmin === true);
                 const currentView = document.querySelector('.view.active')?.id;
                 if (currentView === 'profile-view' || currentView === 'business-view') walletUI?.enter(currentView.slice(0,-5));
 
@@ -2381,9 +2395,10 @@
         }
 
         const walletUI = typeof window.createTokenWalletUI === 'function' ? window.createTokenWalletUI(
-            document, (action, payload) => app.callApi(action, payload),
+            document, async (action, payload) => { const r = await app.callApi(action, payload); if (action === 'tokenRequestWithdrawal' && r.ok) void walletOps?.history(); return r; },
             () => crypto.randomUUID(), () => app.loadWithdrawalHistory(), user => app.applyUserState(user)
         ) : null;
+        const walletOps = typeof window.createWalletOpsUI === 'function' ? window.createWalletOpsUI(document, (action,payload)=>app.callApi(action,payload), message=>window.confirm(message)) : null;
         app.init();
     </script>
 </body>
