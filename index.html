@@ -1107,6 +1107,9 @@
                 lastAdRewardClaim: 0
             },
             pendingClicks: 0,
+            pendingManualCandidates: 0,
+            walletTapCapture: false,
+            walletTapBatch: null,
             clicksSinceLastAd: 0,
             CLICKS_PER_AD: 100,
             syncTimeout: null,
@@ -1254,7 +1257,7 @@
 
             setupEventListeners() {
                 document.getElementById('coinBtn').addEventListener('click', (e) => {
-                    this.performClick(true);
+                    this.performClick(true, e.isTrusted === true);
                     const coinEl = e.currentTarget;
                     coinEl.classList.remove('impact');
                     coinEl.classList.add('impact');
@@ -1273,7 +1276,7 @@
             },
 
             // withHaptic=false для автокликера — вибрация 4 раза в секунду была бы навязчивой
-            performClick(withHaptic) {
+            performClick(withHaptic, manualCandidate = false) {
                 // Локально сразу показываем клик — для отзывчивости.
                 // Сервер потом сам всё пересчитает и подтвердит.
                 this.state.score += this.state.clickPower;
@@ -1283,6 +1286,7 @@
                 this.updateCharacterUI();
 
                 this.pendingClicks += 1;
+                if (this.walletTapCapture && manualCandidate) this.pendingManualCandidates += 1;
                 if (withHaptic && this.tg.HapticFeedback) this.tg.HapticFeedback.impactOccurred('light');
                 this.scheduleSync();
 
@@ -1327,14 +1331,25 @@
             },
 
             async forceSync() {
-                if (this.syncInFlight || this.pendingClicks <= 0) return;
+                if (this.syncInFlight || (this.pendingClicks <= 0 && !this.walletTapBatch)) return;
                 clearTimeout(this.syncTimeout);
                 this.syncTimeout = null;
-                const clicks = this.pendingClicks;
-                this.pendingClicks = 0;
+                let tracked = this.walletTapBatch;
+                if (!tracked && this.walletTapCapture && typeof crypto.randomUUID === 'function') {
+                    tracked = this.walletTapBatch = {
+                        clicks: this.pendingClicks,
+                        manual: Math.min(this.pendingManualCandidates, this.pendingClicks),
+                        batchId: crypto.randomUUID(),
+                    };
+                    this.pendingClicks = 0;
+                    this.pendingManualCandidates = 0;
+                }
+                const clicks = tracked ? tracked.clicks : this.pendingClicks;
+                if (!tracked) { this.pendingClicks = 0; this.pendingManualCandidates = 0; }
                 this.syncInFlight = true;
                 try {
-                    const result = await this.callApi('sync', { clicks });
+                    const result = tracked ? await this.callApi('tokenPreviewSync', tracked) : await this.callApi('sync', { clicks });
+                    if (tracked && (result.ok || result.definitive === true)) this.walletTapBatch = null;
                     if (result.ok) {
                         const newerClicks = this.pendingClicks;
                         this.applyUserState(result.user);
@@ -1346,12 +1361,12 @@
                             this.updateCharacterUI();
                         }
                     } else {
-                        this.pendingClicks += clicks;
+                        if (!tracked) this.pendingClicks += clicks;
                         if (result.user) this.applyUserState(result.user);
                     }
                 } finally {
                     this.syncInFlight = false;
-                    if (this.pendingClicks > 0) this.scheduleSync();
+                    if (this.pendingClicks > 0 || this.walletTapBatch) this.scheduleSync();
                 }
             },
 
@@ -1564,6 +1579,11 @@
                 // Забираем накопленные клики и отправляем их вместе с покупкой —
                 // одним запросом вместо двух подряд
                 if (this.buyingUpgrade) return;
+                if (this.walletTapCapture) {
+                    if (this.syncInFlight) return;
+                    await this.forceSync();
+                    if (this.buyingUpgrade || this.syncInFlight || this.walletTapBatch || this.pendingClicks > 0) return;
+                }
                 this.buyingUpgrade = true;
                 const button = document.getElementById('buyBtn1');
                 if (button) { button.disabled = true; button.innerText = '⏳ Գնում ենք...'; }
@@ -1643,6 +1663,7 @@
 
                 this.applyUserState(result.user);
 
+                this.walletTapCapture = result.features?.tokenPreviewTapAudit === true;
                 walletUI?.configure(result.features?.tokenWallet === true);
                 const currentView = document.querySelector('.view.active')?.id;
                 if (currentView === 'profile-view' || currentView === 'business-view') walletUI?.enter(currentView.slice(0,-5));
