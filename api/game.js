@@ -1,7 +1,7 @@
 const crypto = require('crypto');
-const {previewEnabled,isWalletAction,walletPreviewRequest,previewTapSync} = require('./token-wallet-preview');
+const {previewEnabled,isWalletAction,walletPreviewRequest,previewTapSync} = require('../lib/token-wallet-preview');
 const { createClient } = require('@supabase/supabase-js');
-const {walletOperations,isWalletOperator}=require('./token-wallet-operations');
+const {walletOperations,isWalletOperator}=require('../lib/token-wallet-operations');
 // Reuse connection configuration across warm serverless invocations.
 const db = createClient(process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co', process.env.SUPABASE_SERVICE_ROLE_KEY || '');
 
