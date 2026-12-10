@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const {previewEnabled,isWalletAction,walletPreviewRequest} = require('./token-wallet-preview');
+const {previewEnabled,isWalletAction,walletPreviewRequest,previewTapSync} = require('./token-wallet-preview');
 const { createClient } = require('@supabase/supabase-js');
 // Reuse connection configuration across warm serverless invocations.
 const db = createClient(process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co', process.env.SUPABASE_SERVICE_ROLE_KEY || '');
@@ -136,6 +136,10 @@ module.exports = async function handler(req, res) {
   const userName = tgUser.first_name || 'Խաղացող';
 
   try {
+    if (action === 'tokenPreviewSync') {
+      const result = await previewTapSync(db, process.env, telegramId, payload, BP_POINTS_PER_CLICK);
+      return res.status(result.status).json(result.body);
+    }
     if (isWalletAction(action)) {
       const result = await walletPreviewRequest(db, process.env, telegramId, action, payload);
       return res.status(result.status).json(result.body);
@@ -218,7 +222,7 @@ module.exports = async function handler(req, res) {
         }
         return res.status(200).json({
           ok: true,
-          ...(tokenWallet ? { features: { tokenWallet: true } } : {}),
+          ...(tokenWallet ? { features: { tokenWallet: true, tokenPreviewTapAudit: process.env.WC_TOKEN_WALLET_TAP_AUDIT_PREVIEW === '1' } } : {}),
           user: { ...user, refCount: count || 0 },
           pendingBusinessIncome,
           battlePass: {
