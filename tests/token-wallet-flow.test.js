@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const a=require('node:assert/strict');
-const {walletPreviewRequest}=require('../api/token-wallet-preview');
-const {walletOperations}=require('../api/token-wallet-operations');
+const {walletPreviewRequest}=require('../lib/token-wallet-preview');
+const {walletOperations}=require('../lib/token-wallet-operations');
 const ledger=require('../lib/token-wallet-ledger');
 const env={VERCEL_ENV:'preview',WC_TOKEN_WALLET_PREVIEW:'1',WC_TOKEN_WALLET_ADMIN_PREVIEW:'1',WC_TOKEN_WALLET_STAGING_PROJECT:'abcdefghijklmnopqrst',SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',ADMIN_TELEGRAM_ID:'7'};
 test('one synthetic player through server adapters, admin queue, paid mark and history',async()=>{
