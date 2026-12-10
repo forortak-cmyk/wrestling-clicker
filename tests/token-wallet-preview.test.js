@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const a=require('node:assert/strict');
-const {previewEnabled,walletPreviewRequest}=require('../api/token-wallet-preview');
+const {previewEnabled,walletPreviewRequest}=require('../lib/token-wallet-preview');
 const fixture={VERCEL_ENV:'preview',WC_TOKEN_WALLET_PREVIEW:'1',WC_TOKEN_WALLET_STAGING_PROJECT:'abcdefghijklmnopqrst',SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co'};
 test('production or a preview pointing at the production database can never call the new wallet',async()=>{
   for(const env of [{...fixture,VERCEL_ENV:'production'},{...fixture,WC_TOKEN_WALLET_STAGING_PROJECT:'bgrvgzgqtryudztngkqm',SUPABASE_URL:'https://BGRVGZGQTRYUDZTNGKQM.supabase.co/'},{...fixture,WC_TOKEN_WALLET_PREVIEW:'0'}]){
@@ -26,7 +26,7 @@ test('an unavailable database returns a non-definitive retryable outcome',async(
   a.equal(r.status,503); a.equal(r.body.definitive,undefined);
 });
 test('preview tap telemetry is default off and can only record the authenticated player',async()=>{
-  const {previewTapSync}=require('../api/token-wallet-preview');
+  const {previewTapSync}=require('../lib/token-wallet-preview');
   const payload={batchId:'valid-tap-batch-77',clicks:4,manual:2,playerId:7};
   a.equal((await previewTapSync({rpc(){a.fail('default off');}},fixture,8,payload,1)).status,404);
   const enabled={...fixture,WC_TOKEN_WALLET_TAP_AUDIT_PREVIEW:'1'};
