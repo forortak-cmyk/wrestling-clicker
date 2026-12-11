@@ -1,5 +1,4 @@
 const crypto = require('crypto');
-const walletOwnerDemo = require('../lib/token-wallet-owner-demo');
 const { createClient } = require('@supabase/supabase-js');
 // Reuse connection configuration across warm serverless invocations.
 const db = createClient(process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co', process.env.SUPABASE_SERVICE_ROLE_KEY || '');
@@ -134,12 +133,6 @@ module.exports = async function handler(req, res) {
 
   const telegramId = tgUser.id;
   const userName = tgUser.first_name || 'Խաղացող';
-
-  if (action === walletOwnerDemo.ACTION) {
-    const result = walletOwnerDemo.run(process.env, telegramId, payload);
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(result.status).json(result.body);
-  }
 
   try {
     let { data: user, error } = await db.from('users').select('*').eq('telegram_id', telegramId).maybeSingle();
