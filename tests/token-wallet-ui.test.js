@@ -20,11 +20,13 @@ test('enrolled withdrawal shows availability and exchange goes through the serve
   const {app,get} = fixture(async (action,payload)=>{calls.push([action,payload]); return action==='tokenExchange'?next:status;});
   app.configure(true); await app.enter('profile');
   assert.equal(get('legacyWithdrawal').hidden,true);
-  assert.equal(get('tokenWithdrawEligible').textContent.replace(/\D/g,''),'10000');
+  assert.equal(get('tokenWithdrawBalance').textContent.replace(/\D/g,''),'0');
+  assert.equal(get('tokenEarlyTerms').hidden,false);
   await get('tokenExchangeBtn').click();
   assert.deepEqual(calls,[['tokenWalletStatus',undefined],['tokenExchange',{requestId:'fixture-request-id'}]]);
   assert.equal(get('tokenPayoutAmount').textContent,'250 ֏');
-  assert.equal(get('tokenWithdrawEligible').textContent,'0');
+  assert.equal(get('tokenWithdrawBalance').textContent.replace(/\D/g,''),'10000');
+  assert.match(get('tokenWithdrawState').textContent,/նվազագույն/);
   assert.equal(get('tokenPayoutBtn').disabled,true);
 });
 test('a malformed or failed wallet response cannot enable a payout or fall back to old balances',async()=>{
@@ -43,7 +45,7 @@ test('current game layout keeps exchange only in profile and tap count only in i
   const withdraw=html.split('id="business-view"')[1].split('id="bonuses-view"')[0];
   const profile=html.split('id="profile-view"')[1].split('id="token-help-view"')[0];
   const help=html.split('id="tokenHelp"')[1].split('id="battlepass-view"')[0];
-  assert.match(withdraw,/id="tokenWithdrawEligible"/);assert.doesNotMatch(withdraw,/id="tokenExchangeBtn"|100 000 ձեռքով/);
+  assert.match(withdraw,/id="tokenWithdrawBalance"/);assert.doesNotMatch(withdraw,/id="tokenWithdrawEligible"/);assert.doesNotMatch(withdraw,/id="tokenExchangeBtn"|100 000 ձեռքով/);
   assert.match(profile,/id="tokenExchangeBtn"/);assert.doesNotMatch(profile,/100 000 ձեռքով/);assert.match(help,/100 000 ձեռքով/);
 });
 test('an uncertain exchange retry uses the same request ID',async()=>{
@@ -51,4 +53,9 @@ test('an uncertain exchange retry uses the same request ID',async()=>{
   const {app,get}=fixture(async (action,payload)=>{if(action==='tokenWalletStatus')return status;calls.push(payload.requestId);return {ok:false,error:'network'};});
   app.configure(true);await app.enter('profile');await get('tokenExchangeBtn').click();assert.equal(get('tokenExchangeBtn').disabled,true);
   await app.enter('profile');await get('tokenExchangeBtn').click();assert.deepEqual(calls,['fixture-request-id','fixture-request-id']);
+});
+
+test('blocked reason is specific without exposing a tap count',async()=>{
+ const {app,get}=fixture(async()=>({...status,tokenBalance:100000,milliDram:2500000,blockedReason:'manual_taps'}));
+ app.configure(true);await app.enter('business');assert.match(get('tokenWithdrawState').textContent,/Ձեռքով խաղի պահանջը/);assert.doesNotMatch(get('tokenWithdrawState').textContent,/100 000/);assert.equal(get('tokenPayoutBtn').disabled,true);
 });
