@@ -708,6 +708,7 @@
         @media(max-height:700px){.header{padding-top:8px;padding-bottom:9px}.arena-intro h1{font-size:28px}.coin{width:170px;height:170px}}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
+        [id^="wc-owner-demo-"][hidden], [id^="wc-demo-"][hidden]{display:none!important}
         .wc-wallet-card{border:1px solid rgba(220,174,75,.5)!important;text-align:left;background:linear-gradient(135deg,#241710,#160d0e)!important}
         .wc-wallet-card h3{margin:0 0 8px;color:var(--accent-gold)}
         .wc-wallet-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;font-size:13px}
@@ -860,6 +861,17 @@
                 <p class="wc-wallet-status">Նոր դրամապանակը դեռ ակտիվ չէ։ Այս բաժնում գումար չի կուտակվում, փոխանակում և վճարում չեն կատարվում։</p>
                 <button type="button" class="wc-wallet-info-link" onclick="app.switchView('wallet-info')">Կանոններ և կարգավիճակ</button>
             </section>
+            <section id="wc-owner-demo-withdraw" class="ref-banner wc-wallet-card" hidden>
+                <h3>🧪 Փորձնական դուրսբերում</h3>
+                <p class="wc-wallet-status">Միայն սեփականատիրոջ փորձարկում։ Իրական գումար կամ վճարում չկա։</p>
+                <p class="wc-wallet-row"><span>Փորձնական ժետոններ</span><strong id="wc-demo-tokens">—</strong></p>
+                <p class="wc-wallet-row"><span>Փորձնական գումար</span><strong id="wc-demo-amd">—</strong></p>
+                <button type="button" id="wc-demo-request" class="action-btn" disabled>Փորձնական հայտ ուղարկել</button>
+                <p id="wc-demo-request-status" role="status" class="wc-wallet-status"></p>
+                <button type="button" id="wc-demo-reject" class="action-btn" hidden>Մերժել փորձնական հայտը</button>
+                <button type="button" id="wc-demo-settle" class="action-btn" hidden>Փորձարկել հաստատումը (առանց վճարման)</button>
+                <button type="button" class="wc-wallet-info-link" onclick="app.switchView('wallet-info')">Կանոններ և կարգավիճակ</button>
+            </section>
             <p style="margin:4px 0 12px;color:var(--text-muted);font-size:13px">Գործող դուրսբերման կարգը և նախկին հայտերը մնում են անփոփոխ։</p>
 
             <div class="ref-banner" style="text-align: left; padding: 14px 16px;">
@@ -931,6 +943,16 @@
         <!-- 5. Profile View -->
         <div id="profile-view" class="view">
             <h2 style="font-size: 18px; margin-bottom: 15px; color: #fff;">👤 Հաշվի կարգավիճակ</h2>
+            <section id="wc-owner-demo-profile" class="ref-banner wc-wallet-card" hidden>
+                <h3>🧪 Փորձնական դրամապանակ</h3>
+                <p class="wc-wallet-status">Միայն սեփականատիրոջ համար։ Փորձնական մետաղադրամները չեն պատկանում իրական հաշվեկշռին։</p>
+                <p class="wc-wallet-row"><span>Փորձնական մետաղադրամներ</span><strong id="wc-demo-coins">—</strong></p>
+                <p class="wc-wallet-row"><span>Փորձնական ժետոններ</span><strong id="wc-demo-profile-tokens">—</strong></p>
+                <button type="button" id="wc-demo-exchange" class="action-btn" disabled>Փոխանակել փորձնական մետաղադրամները</button>
+                <button type="button" id="wc-demo-start" class="wc-wallet-info-link">Սկսել նոր փորձարկում</button>
+                <p id="wc-demo-profile-status" role="status" class="wc-wallet-status"></p>
+                <button type="button" class="wc-wallet-info-link" onclick="app.switchView('wallet-info')">Կանոններ և կարգավիճակ</button>
+            </section>
             <section id="wc-wallet-profile-info" class="ref-banner wc-wallet-card">
                 <h3>🪙 Նոր դրամապանակ</h3>
                 <p class="wc-wallet-row"><span>Ժետոնների մնացորդ</span><strong>—</strong></p>
@@ -2338,6 +2360,44 @@
           }
         }
 
+        // Isolated owner simulation, authorized by the signed Telegram identity.
+        // It never accesses or modifies app.state.score or real withdrawals.
+        (() => {
+            const get=id=>document.getElementById(id);
+            const fmt=new Intl.NumberFormat('hy-AM');
+            let state=null, busy=false;
+            function render(message='') {
+                if(!state)return;
+                get('wc-owner-demo-profile').hidden=false;
+                get('wc-owner-demo-withdraw').hidden=false;
+                get('wc-demo-coins').textContent=fmt.format(state.coins);
+                get('wc-demo-tokens').textContent=get('wc-demo-profile-tokens').textContent=fmt.format(state.tokens);
+                get('wc-demo-amd').textContent=fmt.format(state.amd)+' ֏ (փորձնական)';
+                get('wc-demo-exchange').disabled=busy||state.exchangeableTokens<1;
+                get('wc-demo-request').disabled=busy||!state.canRequest;
+                get('wc-demo-start').disabled=busy;
+                get('wc-demo-reject').hidden=get('wc-demo-settle').hidden=!state.pending;
+                get('wc-demo-reject').disabled=get('wc-demo-settle').disabled=busy;
+                get('wc-demo-profile-status').textContent=message;
+                get('wc-demo-request-status').textContent=message||(state.pending?'Փորձնական հայտ՝ '+fmt.format(state.pending.amd)+' ֏':state.last?.status==='simulated'?'Հաստատման փորձարկումն ավարտվել է։ Իրական վճարում չի եղել։':state.last?.status==='rejected'?'Փորձնական հայտը մերժվել է, ժետոնները վերադարձվել են։':state.canRequest?'Փորձնական հայտը հասանելի է։':'Փորձնական հայտը դեռ հասանելի չէ։');
+            }
+            async function act(op) {
+                if(busy)return;
+                busy=true;render();
+                try {
+                    const r=await app.callApi('walletOwnerDemo',{op,state:state?.state,confirmSimulation:true});
+                    if(r.ok&&r.simulation===true&&typeof r.state==='string') {state=r;render();}
+                    else if(state)render('Գործողությունը չի հաստատվել։ Սկսեք նոր փորձարկում։');
+                } finally {busy=false;render();}
+            }
+            get('wc-demo-start').addEventListener('click',()=>act('start'));
+            get('wc-demo-exchange').addEventListener('click',()=>act('exchange'));
+            get('wc-demo-request').addEventListener('click',()=>act('request'));
+            get('wc-demo-reject').addEventListener('click',()=>act('reject'));
+            get('wc-demo-settle').addEventListener('click',()=>act('settle'));
+            const oldLoad=app.loadUserData.bind(app);
+            app.loadUserData=async function(){await oldLoad();if(app.dataLoaded&&!state)await act('start');};
+        })();
         app.init();
     </script>
 </body>
