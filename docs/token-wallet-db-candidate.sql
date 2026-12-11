@@ -79,6 +79,7 @@ begin
   v_amd := w.tokens / 40;
   return jsonb_build_object('ok',true,'enabled',true,'exchangeableTokens',w.eligible_coins/1000,
     'tokenBalance',w.tokens,'milliDram',v_amd*1000,'pending',v_pending,'replayed',v_replay,
+    'blockedReason',case when v_pending then 'pending' when v_amd<2500 then 'minimum' when w.manual_taps<100000 then 'manual_taps' when w.destination_ref is null then 'destination' else null end,
     'canRequest',not v_pending and w.destination_ref is not null and w.manual_taps>=100000 and v_amd>=2500);
 end
 $$;
