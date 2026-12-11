@@ -6,7 +6,7 @@ const ledger=require('../lib/token-wallet-ledger');
 const env={VERCEL_ENV:'preview',WC_TOKEN_WALLET_PREVIEW:'1',WC_TOKEN_WALLET_ADMIN_PREVIEW:'1',WC_TOKEN_WALLET_STAGING_PROJECT:'abcdefghijklmnopqrst',SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',ADMIN_TELEGRAM_ID:'7'};
 test('one synthetic player through server adapters, admin queue, paid mark and history',async()=>{
   const player='9', owner='7', requestId='fixture-request-009';
-  let s=ledger.countVerified({...ledger.empty(),destinationReady:true},{source:'verified_manual',eligibleCoins:100000000,taps:100000});
+  let s=ledger.countVerified({...ledger.empty(),destinationReady:true},{source:'verified_manual',eligibleCoins:100000000,taps:133334});
   const records=new Map();
   const db={
     async rpc(name,p){
