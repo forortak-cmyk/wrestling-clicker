@@ -22,7 +22,7 @@ function repository(initial) {
   };
 }
 const player='fixture';
-const verified={eligibleCoins:100000000,taps:100000,source:'verified_manual'};
+const verified={eligibleCoins:100000000,taps:133334,source:'verified_manual'};
 test('replayed verified event and exchange each apply only once',async()=>{
   const s=createTokenWalletService(repository({...ledger.empty(),destinationReady:true}));
   await Promise.all([s.acceptVerifiedBatch(player,'server-event-0001',verified),s.acceptVerifiedBatch(player,'server-event-0001',verified)]);
