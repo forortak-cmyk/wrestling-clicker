@@ -1,0 +1,23 @@
+name: Owner wallet demo regression tests
+on:
+  push:
+    branches: ['release/am-wallet-owner-demo']
+  pull_request:
+    paths:
+      - 'lib/token-wallet-owner-demo.js'
+      - 'tests/token-wallet-owner-demo.test.js'
+      - 'api/game.js'
+      - 'index.html'
+      - '.github/workflows/owner-wallet-demo.yml'
+permissions:
+  contents: read
+jobs:
+  owner-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --check api/game.js
+      - run: node --test tests/token-wallet-owner-demo.test.js
