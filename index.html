@@ -708,6 +708,12 @@
         @media(max-height:700px){.header{padding-top:8px;padding-bottom:9px}.arena-intro h1{font-size:28px}.coin{width:170px;height:170px}}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
+        .wc-wallet-card{border:1px solid rgba(220,174,75,.5)!important;text-align:left;background:linear-gradient(135deg,#241710,#160d0e)!important}
+        .wc-wallet-card h3{margin:0 0 8px;color:var(--accent-gold)}
+        .wc-wallet-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;font-size:13px}
+        .wc-wallet-row strong{font-size:19px;color:var(--accent-gold)}
+        .wc-wallet-status{color:#f1c3a5!important;font-size:12px!important;margin:8px 0}
+        .wc-wallet-info-link{background:transparent;border:0;color:var(--accent-gold);font:inherit;font-size:13px;text-decoration:underline;min-height:44px;cursor:pointer}
     </style>
 </head>
 <body>
@@ -801,7 +807,7 @@
 
         <!-- 3. Main (Clicker + Roulette) -->
         <div id="main-view" class="view active">
-            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p></div>
+            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p><button type="button" class="wc-wallet-info-link" onclick="app.switchView('wallet-info')">🪙 Նոր դրամապանակի կարգավիճակ</button></div>
             <div class="bg-decor-grid"></div>
             <div class="bg-decor-circle"></div>
 
@@ -847,6 +853,14 @@
         <!-- 4. Withdrawal View (Գումարի հանում) -->
         <div id="business-view" class="view">
             <h2 style="margin-bottom: 4px; font-size: 18px;">💸 Գումարի հանում</h2>
+            <section id="wc-wallet-withdraw-info" class="ref-banner wc-wallet-card">
+                <h3>🪙 Նոր դրամապանակ</h3>
+                <p class="wc-wallet-row"><span>Ժետոնների մնացորդ</span><strong>—</strong></p>
+                <p class="wc-wallet-row"><span>Հասանելի գումար</span><strong>— ֏</strong></p>
+                <p class="wc-wallet-status">Նոր դրամապանակը դեռ ակտիվ չէ։ Այս բաժնում գումար չի կուտակվում, փոխանակում և վճարում չեն կատարվում։</p>
+                <button type="button" class="wc-wallet-info-link" onclick="app.switchView('wallet-info')">Կանոններ և կարգավիճակ</button>
+            </section>
+            <p style="margin:4px 0 12px;color:var(--text-muted);font-size:13px">Գործող դուրսբերման կարգը և նախկին հայտերը մնում են անփոփոխ։</p>
 
             <div class="ref-banner" style="text-align: left; padding: 14px 16px;">
                 <p style="font-size: 13px; margin-bottom: 4px;">Փոխարժեք՝ <span class="ref-bonus-highlight">250,000,000 💰 = 2,500 ֏</span></p>
@@ -917,6 +931,13 @@
         <!-- 5. Profile View -->
         <div id="profile-view" class="view">
             <h2 style="font-size: 18px; margin-bottom: 15px; color: #fff;">👤 Հաշվի կարգավիճակ</h2>
+            <section id="wc-wallet-profile-info" class="ref-banner wc-wallet-card">
+                <h3>🪙 Նոր դրամապանակ</h3>
+                <p class="wc-wallet-row"><span>Ժետոնների մնացորդ</span><strong>—</strong></p>
+                <p class="wc-wallet-status">Նոր դրամապանակը դեռ ակտիվ չէ։ Այս բաժնում գումար չի կուտակվում, փոխանակում և վճարում չեն կատարվում։</p>
+                <button type="button" class="action-btn" style="width:100%;margin:8px 0" disabled>Փոխանակել</button>
+                <button type="button" class="wc-wallet-info-link" onclick="app.switchView('wallet-info')">Կանոններ և կարգավիճակ</button>
+            </section>
             <div class="list-container">
                 <div class="card-item"><div class="card-info"><h3>Խաղացողի անունը</h3><p id="profileName">Բեռնվում է...</p></div></div>
                 <div class="card-item"><div class="card-info"><h3>Telegram ID</h3><p id="profileId">Բեռնվում է...</p></div></div>
@@ -937,6 +958,18 @@
             </button>
         </div>
 
+        <div id="wallet-info-view" class="view">
+            <button type="button" class="action-btn" style="margin:0 0 12px" onclick="app.switchView('main', document.getElementById('navMainBtn'))">← Ետ</button>
+            <section id="wc-wallet-terms-info" class="ref-banner wc-wallet-card">
+                <h3>Նոր դրամապանակի կանոններ</h3>
+                <p class="wc-wallet-status">Նոր դրամապանակը դեռ ակտիվ չէ։ Այս բաժնում գումար չի կուտակվում, փոխանակում և վճարում չեն կատարվում։</p>
+                <p>Նախատեսվող պայմանները դեռ չեն գործում։ Մի՛ կուտակեք մետաղադրամներ՝ այս պայմաններով վճարում ակնկալելով։</p>
+                <p style="margin:10px 0">1 000 համապատասխան մետաղադրամ = 1 ժետոն։ 1 ժետոն = 0,025 դրամ։</p>
+                <p style="margin:10px 0">Նախատեսվող նվազագույն գումարը՝ 2 500 դրամ (100 000 ժետոն), և յուրաքանչյուր վճարման համար՝ առնվազն 100 000 ստուգված ձեռքով սեղմում։</p>
+                <p>Հին, գնված, բոնուսային և պասիվ մետաղադրամները կամ ավտոմատ սեղմումները չեն համարվում նոր դրամապանակի հաստատված եկամուտ։</p>
+                <p style="margin-top:10px">Ակտիվացման համար անհրաժեշտ են խաղի ստուգումը և վճարման անվտանգ եղանակը։ Գործող հաշվեկշիռները և նախկին հայտերը չեն փոխվել։</p>
+            </section>
+        </div>
         <!-- 6. Battle Pass View -->
         <div id="battlepass-view" class="view">
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
