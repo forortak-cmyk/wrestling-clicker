@@ -3,7 +3,7 @@
   window.createWalletOpsUI=function(doc,call,confirm){
     const get=id=>doc.getElementById(id);
     let enabled=false, operator=false;
-    const labels={pending:'Սպասման մեջ',rejected:'Մերժված է',paid:'Վճարված է'};
+    const labels={pending:'Սպասման մեջ',rejected:'Մերժված է',paid:'Փորձնական վճարում (իրական փոխանցում չկա)'};
     function configure(on,admin){
       enabled=on===true; operator=enabled&&admin===true;
       get('tokenAdminEntry').hidden=!operator;get('tokenAdminPane').hidden=!operator;
