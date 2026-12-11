@@ -10,18 +10,24 @@
         let enabled = false, busy = false, serial = 0, current = null;
         const operation = new Map();
         function render(message = '') {
-            for (const key of ['tokenProfile','tokenWithdrawal','tokenHelp']) id(key).hidden = !enabled;
+            for (const key of ['tokenProfile','tokenWithdrawal','tokenHelp','tokenEarlyTerms']) id(key).hidden = !enabled;
             id('legacyWithdrawal').hidden = enabled;
             const show = n => validInt(n) ? fmt.format(n) : '—';
             id('tokenProfileEligible').textContent = show(current?.exchangeableTokens);
-            id('tokenWithdrawEligible').textContent = show(current?.exchangeableTokens);
+            id('tokenWithdrawBalance').textContent = show(current?.tokenBalance);
             id('tokenBalance').textContent = show(current?.tokenBalance);
             id('tokenPayoutAmount').textContent = validInt(current?.milliDram) ? fmt.format(current.milliDram / 1000) + ' ֏' : '—';
             id('tokenExchangeBtn').disabled = busy || !(current?.exchangeableTokens > 0);
             id('tokenPayoutBtn').disabled = busy || current?.canRequest !== true;
+            const blocked = {
+                minimum: 'Ժետոնների մնացորդը չի հասնում նվազագույն գումարին։',
+                manual_taps: 'Ձեռքով խաղի պահանջը դեռ չի կատարվել։',
+                destination: 'Վճարման եղանակը դեռ չի հաստատվել։',
+            };
             id('tokenWithdrawState').textContent = !current ? 'Տվյալները չեն բեռնվել։ Փորձե՛ք կրկին։' :
                 current.pending ? 'Հայտն ընթացքի մեջ է։' :
-                current.canRequest ? 'Հայտը հասանելի է։' : 'Հայտը դեռ հասանելի չէ։ Տե՛ս պայմանները։';
+                current.canRequest ? 'Փորձնական հայտը հասանելի է։ Իրական փոխանցում չի կատարվում։' :
+                (blocked[current.blockedReason] || (current.milliDram < 2500000 ? blocked.minimum : 'Ձեռքով խաղի կամ վճարման եղանակի պահանջը դեռ չի հաստատվել։')) + ' Տե՛ս պայմանները։';
             if (message) id('tokenProfileState').textContent = id('tokenActionState').textContent = message;
         }
         function consume(r) {
