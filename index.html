@@ -805,7 +805,7 @@
 
         <!-- 3. Main (Clicker + Roulette) -->
         <div id="main-view" class="view active">
-            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p></div>
+            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p><div id="tokenEarlyTerms" class="token-wallet" hidden><button type="button" class="wallet-link" onclick="app.switchView('token-help')">Գումարի հանման պայմաններ</button></div></div>
             <div class="bg-decor-grid"></div>
             <div class="bg-decor-circle"></div>
 
@@ -854,13 +854,13 @@
 
             <div id="tokenWithdrawal" class="token-wallet" hidden>
                 <div class="ref-banner" style="text-align:left">
-                    <h3>Ստացվող ժետոններ</h3>
-                    <p id="tokenWithdrawEligible" class="ref-bonus-highlight" style="font-size:28px">—</p>
+                    <h3>Ժետոնների հասանելի մնացորդը</h3>
+                    <p id="tokenWithdrawBalance" class="ref-bonus-highlight" style="font-size:28px">—</p>
                     <p class="wallet-sub">Մետաղադրամների փոխանակումը կատարվում է անձնական էջում։</p>
                 </div>
                 <div class="ref-banner" style="text-align:left">
                     <h3>Հայտ գումարի հանման համար</h3>
-                    <p class="wallet-line"><span>Փոխանակված ժետոնների արժեքը</span><strong id="tokenPayoutAmount" class="ref-bonus-highlight">—</strong></p>
+                    <p class="wallet-line"><span>Դուրսբերման հասանելի գումարը</span><strong id="tokenPayoutAmount" class="ref-bonus-highlight">—</strong></p>
                     <p id="tokenWithdrawState" class="wallet-sub"></p>
                     <button type="button" id="tokenPayoutBtn" class="action-btn success-btn" style="width:100%;margin:8px 0" disabled>Ուղարկել հայտը</button>
                     <p id="tokenActionState" role="status" class="wallet-sub"></p>
@@ -989,7 +989,9 @@
                     <h3>Գումարի հանման պայմաններ</h3>
                     <p style="margin:8px 0">Յուրաքանչյուր դուրսբերման համար անհրաժեշտ է <strong class="ref-bonus-highlight">100 000 ձեռքով սեղմում</strong>։ Ավտոմատ սեղմումները չեն հաշվվում։ Հաշվիչը զրոյանում է միայն վճարումից հետո։</p>
                     <p style="margin:8px 0">Նվազագույն հայտը՝ <strong class="ref-bonus-highlight">2 500 դրամ</strong> (100 000 ժետոն)։</p>
-                    <p>1 000 մետաղադրամ = 1 ժետոն։ 1 ժետոն = 0,025 դրամ։</p>
+                    <p>1 000 համապատասխան մետաղադրամ = 1 ժետոն։ 1 ժետոն = 0,025 դրամ։</p>
+                    <p style="margin:8px 0">Երկու պայմանները պետք է կատարվեն միասին։ Հին, պասիվ եկամտի, բոնուսային, պատահական պարգևների և գնված մետաղադրամները չեն հաշվարկվում։ Միայն ստուգված ձեռքով խաղի համար հաստատված մետաղադրամներն են դիտարկվում։</p>
+                    <p class="wallet-sub">Մնացորդները պահպանվում են։ Դուրսբերման գումարը հաշվարկվում է ամբողջ դրամներով։ Այս տարբերակը փորձնական է. իրական փոխանցումներ չեն կատարվում։</p>
                 </div>
             </div>
         </div>
