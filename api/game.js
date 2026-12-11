@@ -1,5 +1,7 @@
 const crypto = require('crypto');
+const {previewEnabled,isWalletAction,walletPreviewRequest,previewTapSync} = require('../lib/token-wallet-preview');
 const { createClient } = require('@supabase/supabase-js');
+const {walletOperations,isWalletOperator}=require('../lib/token-wallet-operations');
 // Reuse connection configuration across warm serverless invocations.
 const db = createClient(process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co', process.env.SUPABASE_SERVICE_ROLE_KEY || '');
 
@@ -135,6 +137,18 @@ module.exports = async function handler(req, res) {
   const userName = tgUser.first_name || 'Խաղացող';
 
   try {
+    if (['tokenPayoutHistory','tokenAdminQueue','tokenAdminResolve'].includes(action)) {
+      const result = await walletOperations(db, process.env, telegramId, action, payload);
+      return res.status(result.status).json(result.body);
+    }
+    if (action === 'tokenPreviewSync') {
+      const result = await previewTapSync(db, process.env, telegramId, payload, BP_POINTS_PER_CLICK);
+      return res.status(result.status).json(result.body);
+    }
+    if (isWalletAction(action)) {
+      const result = await walletPreviewRequest(db, process.env, telegramId, action, payload);
+      return res.status(result.status).json(result.body);
+    }
     let { data: user, error } = await db.from('users').select('*').eq('telegram_id', telegramId).maybeSingle();
     if (error) throw error;
 
@@ -206,8 +220,14 @@ module.exports = async function handler(req, res) {
           bpLevels.push({ level: l, free: rewardForLevel(l, 'free'), premium: rewardForLevel(l, 'premium') });
         }
 
+        let tokenWallet = false;
+        if (previewEnabled(process.env)) {
+          const result = await walletPreviewRequest(db, process.env, telegramId, 'tokenWalletStatus');
+          tokenWallet = result.body.ok === true && result.body.enabled === true;
+        }
         return res.status(200).json({
           ok: true,
+          ...(tokenWallet ? { features: { tokenWallet: true, tokenPreviewTapAudit: process.env.WC_TOKEN_WALLET_TAP_AUDIT_PREVIEW === '1', tokenWalletAdmin: isWalletOperator(process.env,telegramId) } } : {}),
           user: { ...user, refCount: count || 0 },
           pendingBusinessIncome,
           battlePass: {

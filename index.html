@@ -708,6 +708,10 @@
         @media(max-height:700px){.header{padding-top:8px;padding-bottom:9px}.arena-intro h1{font-size:28px}.coin{width:170px;height:170px}}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
+        .token-wallet[hidden], #legacyWithdrawal[hidden]{display:none!important}
+        .token-wallet .wallet-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+        .token-wallet .wallet-link{min-height:44px;background:none;border:0;background:transparent;color:var(--accent-gold-bright);text-decoration:underline;cursor:pointer}
+        .token-wallet .wallet-sub{color:var(--text-muted);font-size:13px}
     </style>
 </head>
 <body>
@@ -801,7 +805,7 @@
 
         <!-- 3. Main (Clicker + Roulette) -->
         <div id="main-view" class="view active">
-            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p></div>
+            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p><div id="tokenEarlyTerms" class="token-wallet" hidden><button type="button" class="wallet-link" onclick="app.switchView('token-help')">Գումարի հանման պայմաններ</button></div></div>
             <div class="bg-decor-grid"></div>
             <div class="bg-decor-circle"></div>
 
@@ -848,6 +852,26 @@
         <div id="business-view" class="view">
             <h2 style="margin-bottom: 4px; font-size: 18px;">💸 Գումարի հանում</h2>
 
+            <div id="tokenWithdrawal" class="token-wallet" hidden>
+                <div class="ref-banner" style="text-align:left">
+                    <h3>Ժետոնների հասանելի մնացորդը</h3>
+                    <p id="tokenWithdrawBalance" class="ref-bonus-highlight" style="font-size:28px">—</p>
+                    <p class="wallet-sub">Մետաղադրամների փոխանակումը կատարվում է անձնական էջում։</p>
+                </div>
+                <div class="ref-banner" style="text-align:left">
+                    <h3>Հայտ գումարի հանման համար</h3>
+                    <p class="wallet-line"><span>Դուրսբերման հասանելի գումարը</span><strong id="tokenPayoutAmount" class="ref-bonus-highlight">—</strong></p>
+                    <p id="tokenWithdrawState" class="wallet-sub"></p>
+                    <button type="button" id="tokenPayoutBtn" class="action-btn success-btn" style="width:100%;margin:8px 0" disabled>Ուղարկել հայտը</button>
+                    <p id="tokenActionState" role="status" class="wallet-sub"></p>
+                    <button type="button" class="wallet-link" onclick="app.switchView('token-help')">Կանոններ և աջակցություն</button>
+                    <button type="button" id="tokenRefreshBtn" class="wallet-link" style="margin-inline-start:12px">Թարմացնել</button>
+                </div><div class="ref-banner" style="text-align:left">
+                    <h3>Ժետոններով դուրսբերման հայտեր</h3>
+                    <div id="tokenPayoutHistory" role="status" class="wallet-sub"></div>
+                </div>
+            </div>
+            <div id="legacyWithdrawal">
             <div class="ref-banner" style="text-align: left; padding: 14px 16px;">
                 <p style="font-size: 13px; margin-bottom: 4px;">Փոխարժեք՝ <span class="ref-bonus-highlight">250,000,000 💰 = 2,500 ֏</span></p>
                 <p style="font-size: 13px;">Նվազագույն հայտը՝ <span class="ref-bonus-highlight">2,500 ֏</span> (250,000,000 💰)</p>
@@ -868,6 +892,8 @@
 
                 <button class="action-btn success-btn" style="width: 100%; margin: 0; padding: 12px;" onclick="app.submitWithdrawal()">Ուղարկել հայտը</button>
                 <p id="withdrawMsg" style="font-size: 11px; font-weight: bold; margin-top: 8px;"></p>
+            </div>
+
             </div>
 
             <div class="list-container">
@@ -916,7 +942,19 @@
 
         <!-- 5. Profile View -->
         <div id="profile-view" class="view">
+            <div id="tokenAdminEntry" class="token-wallet" hidden><button type="button" class="action-btn" onclick="app.switchView('token-admin'); walletOps?.queue()">Փորձնական հայտերի կառավարում</button></div>
             <h2 style="font-size: 18px; margin-bottom: 15px; color: #fff;">👤 Հաշվի կարգավիճակ</h2>
+            <div id="tokenProfile" class="token-wallet" hidden>
+                <div class="ref-banner" style="text-align:left">
+                    <h3>🪙 Մետաղադրամների փոխանակում</h3>
+                    <p class="wallet-line"><span>Ստացվող ժետոններ</span><strong id="tokenProfileEligible" class="ref-bonus-highlight">—</strong></p>
+                    <p class="wallet-line"><span>Փոխանակված ժետոններ</span><strong id="tokenBalance">—</strong></p>
+                    <p class="wallet-sub">1 000 մետաղադրամ = 1 ժետոն</p>
+                    <button type="button" id="tokenExchangeBtn" class="action-btn success-btn" style="width:100%;margin:8px 0" disabled>Փոխանակել</button>
+                    <button type="button" class="wallet-link" onclick="app.switchView('token-help')">Կանոններ և աջակցություն</button>
+                    <p id="tokenProfileState" role="status" class="wallet-sub"></p>
+                </div>
+            </div>
             <div class="list-container">
                 <div class="card-item"><div class="card-info"><h3>Խաղացողի անունը</h3><p id="profileName">Բեռնվում է...</p></div></div>
                 <div class="card-item"><div class="card-info"><h3>Telegram ID</h3><p id="profileId">Բեռնվում է...</p></div></div>
@@ -935,6 +973,27 @@
             <button class="action-btn" style="width: 100%; max-width: 400px; padding: 12px; margin-top: 5px;" onclick="app.openSupport()">
                 📜 Կանոններ և աջակցություն
             </button>
+        </div>
+
+        <div id="token-admin-view" class="view">
+            <div id="tokenAdminPane" class="token-wallet" hidden>
+                <h2>Փորձնական հայտեր</h2>
+                <p class="wallet-sub">Միայն փորձարկում։ Իրական փոխանցումներ չկան։</p>
+                <div id="tokenAdminRows" role="status"></div>
+            </div>
+        </div>
+        <div id="token-help-view" class="view">
+            <div id="tokenHelp" class="token-wallet" hidden>
+                <h2 style="font-size:20px;margin-bottom:12px">📜 Կանոններ և աջակցություն</h2>
+                <div class="ref-banner" style="text-align:left">
+                    <h3>Գումարի հանման պայմաններ</h3>
+                    <p style="margin:8px 0">Յուրաքանչյուր դուրսբերման համար անհրաժեշտ է <strong class="ref-bonus-highlight">100 000 ձեռքով սեղմում</strong>։ Ավտոմատ սեղմումները չեն հաշվվում։ Հաշվիչը զրոյանում է միայն վճարումից հետո։</p>
+                    <p style="margin:8px 0">Նվազագույն հայտը՝ <strong class="ref-bonus-highlight">2 500 դրամ</strong> (100 000 ժետոն)։</p>
+                    <p>1 000 համապատասխան մետաղադրամ = 1 ժետոն։ 1 ժետոն = 0,025 դրամ։</p>
+                    <p style="margin:8px 0">Երկու պայմանները պետք է կատարվեն միասին։ Հին, պասիվ եկամտի, բոնուսային, պատահական պարգևների և գնված մետաղադրամները չեն հաշվարկվում։ Միայն ստուգված ձեռքով խաղի համար հաստատված մետաղադրամներն են դիտարկվում։</p>
+                    <p class="wallet-sub">Մնացորդները պահպանվում են։ Դուրսբերման գումարը հաշվարկվում է ամբողջ դրամներով։ Այս տարբերակը փորձնական է. իրական փոխանցումներ չեն կատարվում։</p>
+                </div>
+            </div>
         </div>
 
         <!-- 6. Battle Pass View -->
@@ -992,6 +1051,8 @@
         </div>
     </div>
 
+    <script src="/token-wallet-ui.js"></script>
+    <script src="/token-wallet-ops-ui.js"></script>
     <script>
         const API_URL = '/api/game';
 
@@ -1060,6 +1121,9 @@
                 lastAdRewardClaim: 0
             },
             pendingClicks: 0,
+            pendingManualCandidates: 0,
+            walletTapCapture: false,
+            walletTapBatch: null,
             clicksSinceLastAd: 0,
             CLICKS_PER_AD: 100,
             syncTimeout: null,
@@ -1207,7 +1271,7 @@
 
             setupEventListeners() {
                 document.getElementById('coinBtn').addEventListener('click', (e) => {
-                    this.performClick(true);
+                    this.performClick(true, e.isTrusted === true);
                     const coinEl = e.currentTarget;
                     coinEl.classList.remove('impact');
                     coinEl.classList.add('impact');
@@ -1226,7 +1290,7 @@
             },
 
             // withHaptic=false для автокликера — вибрация 4 раза в секунду была бы навязчивой
-            performClick(withHaptic) {
+            performClick(withHaptic, manualCandidate = false) {
                 // Локально сразу показываем клик — для отзывчивости.
                 // Сервер потом сам всё пересчитает и подтвердит.
                 this.state.score += this.state.clickPower;
@@ -1236,6 +1300,7 @@
                 this.updateCharacterUI();
 
                 this.pendingClicks += 1;
+                if (this.walletTapCapture && manualCandidate) this.pendingManualCandidates += 1;
                 if (withHaptic && this.tg.HapticFeedback) this.tg.HapticFeedback.impactOccurred('light');
                 this.scheduleSync();
 
@@ -1280,14 +1345,25 @@
             },
 
             async forceSync() {
-                if (this.syncInFlight || this.pendingClicks <= 0) return;
+                if (this.syncInFlight || (this.pendingClicks <= 0 && !this.walletTapBatch)) return;
                 clearTimeout(this.syncTimeout);
                 this.syncTimeout = null;
-                const clicks = this.pendingClicks;
-                this.pendingClicks = 0;
+                let tracked = this.walletTapBatch;
+                if (!tracked && this.walletTapCapture && typeof crypto.randomUUID === 'function') {
+                    tracked = this.walletTapBatch = {
+                        clicks: this.pendingClicks,
+                        manual: Math.min(this.pendingManualCandidates, this.pendingClicks),
+                        batchId: crypto.randomUUID(),
+                    };
+                    this.pendingClicks = 0;
+                    this.pendingManualCandidates = 0;
+                }
+                const clicks = tracked ? tracked.clicks : this.pendingClicks;
+                if (!tracked) { this.pendingClicks = 0; this.pendingManualCandidates = 0; }
                 this.syncInFlight = true;
                 try {
-                    const result = await this.callApi('sync', { clicks });
+                    const result = tracked ? await this.callApi('tokenPreviewSync', tracked) : await this.callApi('sync', { clicks });
+                    if (tracked && (result.ok || result.definitive === true)) this.walletTapBatch = null;
                     if (result.ok) {
                         const newerClicks = this.pendingClicks;
                         this.applyUserState(result.user);
@@ -1299,12 +1375,12 @@
                             this.updateCharacterUI();
                         }
                     } else {
-                        this.pendingClicks += clicks;
+                        if (!tracked) this.pendingClicks += clicks;
                         if (result.user) this.applyUserState(result.user);
                     }
                 } finally {
                     this.syncInFlight = false;
-                    if (this.pendingClicks > 0) this.scheduleSync();
+                    if (this.pendingClicks > 0 || this.walletTapBatch) this.scheduleSync();
                 }
             },
 
@@ -1316,7 +1392,11 @@
                 if(btnEl) btnEl.classList.add('active');
 
                 if (viewName === 'referrals') this.loadReferralsData();
-                if (viewName === 'business') this.loadWithdrawalHistory();
+                if (viewName === 'business' || viewName === 'profile') {
+                    walletUI?.enter(viewName);
+                    if (viewName === 'business') walletOps?.history();
+                    if (viewName === 'business' && (!walletUI || !document.getElementById('tokenWithdrawal').hidden)) this.loadWithdrawalHistory();
+                }
                 if (viewName === 'profile') this.updateProfileUI();
                 if (viewName === 'main') this.checkRouletteTimer();
                 if (viewName === 'bonuses') this.startBonusesTimer();
@@ -1514,6 +1594,11 @@
                 // Забираем накопленные клики и отправляем их вместе с покупкой —
                 // одним запросом вместо двух подряд
                 if (this.buyingUpgrade) return;
+                if (this.walletTapCapture) {
+                    if (this.syncInFlight) return;
+                    await this.forceSync();
+                    if (this.buyingUpgrade || this.syncInFlight || this.walletTapBatch || this.pendingClicks > 0) return;
+                }
                 this.buyingUpgrade = true;
                 const button = document.getElementById('buyBtn1');
                 if (button) { button.disabled = true; button.innerText = '⏳ Գնում ենք...'; }
@@ -1592,6 +1677,12 @@
                 }
 
                 this.applyUserState(result.user);
+
+                this.walletTapCapture = result.features?.tokenPreviewTapAudit === true;
+                walletUI?.configure(result.features?.tokenWallet === true);
+                walletOps?.configure(result.features?.tokenWallet === true, result.features?.tokenWalletAdmin === true);
+                const currentView = document.querySelector('.view.active')?.id;
+                if (currentView === 'profile-view' || currentView === 'business-view') walletUI?.enter(currentView.slice(0,-5));
 
                 if (result.battlePass) {
                     this.state.bpLevels = result.battlePass.levels || [];
@@ -2305,6 +2396,11 @@
           }
         }
 
+        const walletUI = typeof window.createTokenWalletUI === 'function' ? window.createTokenWalletUI(
+            document, async (action, payload) => { const r = await app.callApi(action, payload); if (action === 'tokenRequestWithdrawal' && r.ok) void walletOps?.history(); return r; },
+            () => crypto.randomUUID(), () => app.loadWithdrawalHistory(), user => app.applyUserState(user)
+        ) : null;
+        const walletOps = typeof window.createWalletOpsUI === 'function' ? window.createWalletOpsUI(document, (action,payload)=>app.callApi(action,payload), message=>window.confirm(message)) : null;
         app.init();
     </script>
 </body>
