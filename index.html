@@ -7,7 +7,7 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="preconnect" href="https://libtl.com" crossorigin>
     <link rel="dns-prefetch" href="//libtl.com">
-    <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='2/0.1/30/5/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
+    <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -1018,11 +1018,7 @@
     <script>
         const API_URL = '/api/game';
 
-        // Non-rewarded In-app Interstitial is auto-initialized by Monetag
-        // when the async SDK script loads (data-auto). No calls before SDK readiness.
-
-        // Monetag automatic In-App Interstitial is managed exclusively by data-auto.
-        // Do not call preload on startup: it can compete for inventory with auto display.
+        // Request ads only at game events. Ordinary placements never credit coins.
         
         // Экранирует HTML-спецсимволы — защита от вставки чужого вредоносного кода
         // через имя пользователя Telegram (например, если кто-то поставит себе имя со скриптом)
@@ -1083,7 +1079,7 @@
                 lastAdRewardClaim: 0
             },
             pendingClicks: 0,
-            clicksSinceLastAd: 0,
+            manualTapsForAd: 0,
             CLICKS_PER_AD: 100,
             syncTimeout: null,
             MAX_POWER: 750,
@@ -1111,7 +1107,6 @@
                 });
 
                 this.setupEventListeners();
-                // In-app ads initialize from the SDK tag, independent of load timing.
                 fetch('/api/rewarded-status',{cache:'no-store'})
                   .then(r=>r.json()).then(x=>{this.rewardedReady=Boolean(x.enabled);this.renderWatchAdButton();this.renderPopupRewardButton();})
                   .catch(()=>{this.rewardedReady=false;this.renderWatchAdButton();this.renderPopupRewardButton();});
@@ -1262,11 +1257,54 @@
                 if (withHaptic && this.tg.HapticFeedback) this.tg.HapticFeedback.impactOccurred('light');
                 this.scheduleSync();
 
-                // Показываем рекламу каждые 100 кликов
-                this.clicksSinceLastAd += 1;
-                if (this.clicksSinceLastAd >= this.CLICKS_PER_AD) {
-                    this.clicksSinceLastAd = 0;
+                if (withHaptic && this.dataLoaded && ++this.manualTapsForAd >= this.CLICKS_PER_AD) {
+                    this.manualTapsForAd = 0;
+                    void this.showGameAd();
                 }
+            },
+
+            async showMonetag(options) {
+                if (!this.tg.initData || this.adInFlight || this.invoiceOpen ||
+                    document.visibilityState === 'hidden' ||
+                    document.getElementById('newsOptInDialog')?.open ||
+                    typeof window.show_11598709 !== 'function') {
+                    throw new Error('Ad not available now');
+                }
+                this.adInFlight = true;
+                try {
+                    return await window.show_11598709(options);
+                } finally {
+                    this.adInFlight = false;
+                }
+            },
+
+            async showGameAd() {
+                if (!this.dataLoaded) return;
+                try {
+                    await this.showMonetag({
+                        type: 'end',
+                        ymid: 'gi_' + crypto.randomUUID(),
+                        requestVar: 'game_interstitial',
+                        timeout: 5
+                    });
+                } catch (_) {
+                    // Missing inventory or an active ad never delays or reverses a game action.
+                }
+            },
+
+            showBonusOrPurchaseSuccess(message) {
+                if (typeof this.tg.showAlert !== 'function') {
+                    void this.showGameAd();
+                    return;
+                }
+                let presented = false;
+                const afterAlert = () => {
+                    if (presented) return;
+                    presented = true;
+                    void this.showGameAd();
+                };
+                try { this.tg.showAlert(message, afterAlert); }
+                catch (_) { afterAlert(); }
             },
 
             autoClickerEnabled: false,
@@ -1564,7 +1602,7 @@
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
 
-                // Естественная пауза после апгрейда — хороший момент для рекламы
+                void this.showGameAd();
             },
 
             copyMyId() {
@@ -1869,7 +1907,7 @@
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(`🎉 ${result.streakDay}-րդ օրվա բոնուս՝ +${result.reward.toLocaleString()} 💰!`);
+                this.showBonusOrPurchaseSuccess(`🎉 ${result.streakDay}-րդ օրվա բոնուս՝ +${result.reward.toLocaleString()} 💰!`);
                 if (msgEl) msgEl.style.color = 'var(--text-muted)';
             },
 
@@ -1887,7 +1925,7 @@
  if(btn)btn.disabled=true;
  if(msg)msg.innerText='Բեռնվում է գովազդ...';
  try{
-   const result=await window.show_11598709({type:'end',ymid:'rc_'+this.state.userId+'_'+crypto.randomUUID(),requestVar:'bonus_ad',catchIfNoFeed:true});
+   const result=await this.showMonetag({type:'end',ymid:'rc_'+this.state.userId+'_'+crypto.randomUUID(),requestVar:'bonus_ad',catchIfNoFeed:true});
    if(!result||result.reward_event_type!=='valued'){if(msg)msg.innerText='Հաստատված դիտում չկա․ մետաղադրամներ չեն ավելացվել։';}
    else{
      if(msg)msg.innerText='Ստուգում ենք դիտումը սերվերում։ Մետաղադրամները կավելանան հաստատումից հետո։';
@@ -1911,7 +1949,7 @@
  if(btn)btn.disabled=true;
  if(msg)msg.innerText='Բեռնվում է...';
  try{
-   const result=await window.show_11598709({type:'pop',ymid:'rp_'+this.state.userId+'_'+crypto.randomUUID(),requestVar:'bonus_popup',catchIfNoFeed:true});
+   const result=await this.showMonetag({type:'pop',ymid:'rp_'+this.state.userId+'_'+crypto.randomUUID(),requestVar:'bonus_popup',catchIfNoFeed:true});
    if(!result||result.reward_event_type!=='valued'){if(msg)msg.innerText='Գովազդի հաստատումը դեռ չկա։';}
    else{
      if(msg)msg.innerText='Ստուգում ենք դիտումը սերվերում։';
@@ -2038,7 +2076,7 @@
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(`🎉 +${result.reward.toLocaleString()} 💰 ստացվեց!`);
+                this.showBonusOrPurchaseSuccess(`🎉 +${result.reward.toLocaleString()} 💰 ստացվեց!`);
                 if (msgEl) {
                     msgEl.style.color = 'var(--accent-green)';
                     msgEl.innerText = 'Ստացված է ✅';
@@ -2107,7 +2145,7 @@
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert('✅ Բիզնեսը հաջողությամբ ձեռք է բերվել!');
+                this.showBonusOrPurchaseSuccess('✅ Բիզնեսը հաջողությամբ ձեռք է բերվել!');
             },
 
             businessIncomeTickInterval: null,
@@ -2326,13 +2364,24 @@
                     window.open(invoiceUrl, '_blank');
                     return;
                 }
-                this.tg.openInvoice(invoiceUrl, (status) => {
-                    if (status === 'paid') {
-                        if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                        // Начисление обрабатывает вебхук — даём ему секунду и обновляем состояние
-                        setTimeout(() => this.loadUserData(), 1200);
-                    }
-                });
+                if (this.invoiceOpen) return;
+                this.invoiceOpen = true;
+                let finished = false;
+                try {
+                    this.tg.openInvoice(invoiceUrl, (status) => {
+                        if (finished) return;
+                        finished = true;
+                        this.invoiceOpen = false;
+                        if (status === 'paid') {
+                            if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
+                            // Payment is credited by the existing webhook, independently of ads.
+                            setTimeout(() => this.loadUserData(), 1200);
+                            void this.showGameAd();
+                        }
+                    });
+                } catch (_) {
+                    if (!finished) this.invoiceOpen = false;
+                }
             },
 
             async buyPremiumPass() {
@@ -2413,7 +2462,7 @@
               window.show_11598709({type:'preload',timeout:5,requestVar:'diagnostics'}),
               new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timeout 8s')),8000))
             ]);
-            el.textContent += '\nPreload: OK (автопоказ не гарантирован)';
+            el.textContent += '\nPreload: OK (не подтверждает фактический показ)';
           } catch(e) {
             el.textContent += '\nPreload: ' + String((e && e.message)||e).slice(0,180);
           }
