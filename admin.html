@@ -23,6 +23,10 @@
   .send-btn { width:100%; margin-top:10px; padding:12px; background:#34c759; color:#fff; border:none; border-radius:10px; font-weight:bold; font-size:14px; cursor:pointer; }
   .send-btn:disabled { background:#3a3a3c; color:#8e8e93; cursor:not-allowed; }
   .broadcast-msg { font-size:12px; margin-top:8px; font-weight:bold; }
+  .news-recipients { max-height:240px; overflow:auto; margin:10px 0; }
+  .news-recipient { display:flex; align-items:center; gap:8px; padding:8px 4px; overflow-wrap:anywhere; }
+  .news-tools { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  .news-tools button { margin:0; }
   tr.gold td { color:#ffd700; font-weight:bold; }
   .purchase-amount { color:#ffd700; font-weight:bold; }
 </style>
@@ -35,6 +39,8 @@
 const tg = window.Telegram.WebApp;
 tg.expand();
 tg.ready();
+
+const asText = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
 async function load() {
   const contentEl = document.getElementById('content');
@@ -56,14 +62,14 @@ async function load() {
 
     const sponsorRows = Object.entries(s.perSponsor)
       .sort((a, b) => b[1] - a[1])
-      .map(([name, count]) => `<tr><td>${name}</td><td>${count}</td></tr>`)
+      .map(([name, count]) => `<tr><td>${asText(name)}</td><td>${asText(count)}</td></tr>`)
       .join('');
 
     const voucherRows = data.vouchers.map(v => `
       <tr>
-        <td>${v.username}<br><span class="sub">ID: ${v.telegram_id}</span></td>
-        <td>${v.sponsor}</td>
-        <td>${v.code}</td>
+        <td>${asText(v.username)}<br><span class="sub">ID: ${asText(v.telegram_id)}</span></td>
+        <td>${asText(v.sponsor)}</td>
+        <td>${asText(v.code)}</td>
         <td>${new Date(v.date).toLocaleString('ru-RU')}</td>
       </tr>`).join('');
 
@@ -71,27 +77,27 @@ async function load() {
     const leaderboardRows = leaderboard.map((l, i) => `
       <tr class="${i === 0 ? 'gold' : ''}">
         <td>${i + 1}</td>
-        <td>${l.username}<br><span class="sub">ID: ${l.telegram_id}</span></td>
-        <td>${l.referrals}</td>
+        <td>${asText(l.username)}<br><span class="sub">ID: ${asText(l.telegram_id)}</span></td>
+        <td>${asText(l.referrals)}</td>
       </tr>`).join('');
 
     const purchases = data.purchases || [];
     const purchaseRows = purchases.map(p => `
       <tr>
-        <td>${p.buyerName}<br><span class="sub">ID: ${p.buyerId || '—'}</span></td>
-        <td>${p.label}</td>
-        <td class="purchase-amount">⭐ ${p.amount}</td>
+        <td>${asText(p.buyerName)}<br><span class="sub">ID: ${asText(p.buyerId || '—')}</span></td>
+        <td>${asText(p.label)}</td>
+        <td class="purchase-amount">⭐ ${asText(p.amount)}</td>
         <td>${new Date(p.date).toLocaleString('ru-RU')}</td>
       </tr>`).join('');
 
     contentEl.className = '';
     contentEl.innerHTML = `
       <div class="stats-grid">
-        <div class="stat-card"><div class="title">Игроков всего</div><div class="value">${s.totalUsers}</div></div>
-        <div class="stat-card"><div class="title">Ваучеров куплено</div><div class="value">${s.totalVouchers}</div></div>
-        <div class="stat-card"><div class="title">Суммарно заработано</div><div class="value">${s.totalEarned.toLocaleString()} 💰</div></div>
-        <div class="stat-card"><div class="title">Суммарный баланс</div><div class="value">${s.totalBalance.toLocaleString()} 💰</div></div>
-        <div class="stat-card"><div class="title">Всего Stars получено</div><div class="value">⭐ ${(data.totalStarsEarned || 0).toLocaleString()}</div></div>
+        <div class="stat-card"><div class="title">Игроков всего</div><div class="value">${asText(s.totalUsers)}</div></div>
+        <div class="stat-card"><div class="title">Ваучеров куплено</div><div class="value">${asText(s.totalVouchers)}</div></div>
+        <div class="stat-card"><div class="title">Суммарно заработано</div><div class="value">${asText(s.totalEarned.toLocaleString())} 💰</div></div>
+        <div class="stat-card"><div class="title">Суммарный баланс</div><div class="value">${asText(s.totalBalance.toLocaleString())} 💰</div></div>
+        <div class="stat-card"><div class="title">Всего Stars получено</div><div class="value">⭐ ${asText((data.totalStarsEarned || 0).toLocaleString())}</div></div>
         <div class="stat-card"><div class="title">Покупок за Stars</div><div class="value">${purchases.length}</div></div>
       </div>
 
@@ -107,10 +113,21 @@ async function load() {
         <tbody>${purchaseRows || '<tr><td colspan="4">Пока пусто</td></tr>'}</tbody>
       </table>
 
-      <h2>📢 Рассылка всем игрокам</h2>
-      <textarea id="broadcastText" placeholder="Текст сообщения для рассылки..."></textarea>
-      <button class="send-btn" id="sendBtn" onclick="sendBroadcast()">Отправить всем (${s.totalUsers})</button>
-      <p class="broadcast-msg" id="broadcastMsg"></p>
+      <h2>📢 Уведомления подписчикам</h2>
+      <textarea id="broadcastText" maxlength="3600" placeholder="Текст уведомления на армянском…"></textarea>
+      <details id="newsRecipientDetails">
+        <summary>Выбрать получателей</summary>
+        <div class="news-tools">
+          <button class="send-btn" type="button" id="newsSelectAll" disabled>Выбрать всех подписавшихся</button>
+          <button class="send-btn" type="button" id="newsClearAll" disabled>Снять выбор</button>
+        </div>
+        <div class="news-recipients" id="newsRecipients"></div>
+      </details>
+      <div class="news-tools">
+        <button class="send-btn" type="button" id="sendBtn" disabled>Отправить выбранным (0)</button>
+        <button class="send-btn" type="button" id="newsRecover" hidden>Проверить предыдущую отправку</button>
+      </div>
+      <p class="broadcast-msg" id="broadcastMsg" role="status"></p>
 
       <h2>По спонсорам</h2>
       <table>
@@ -124,54 +141,117 @@ async function load() {
         <tbody>${voucherRows || '<tr><td colspan="4">Пока пусто</td></tr>'}</tbody>
       </table>
     `;
+    wireBroadcast();
   } catch (e) {
     contentEl.className = 'error';
     contentEl.innerText = 'Ошибка загрузки данных';
   }
 }
 
-async function sendBroadcast() {
-  const textEl = document.getElementById('broadcastText');
-  const btn = document.getElementById('sendBtn');
-  const msgEl = document.getElementById('broadcastMsg');
-
-  const text = textEl.value.trim();
-  if (!text) {
-    msgEl.style.color = '#ff3b30';
-    msgEl.innerText = 'Введите текст сообщения';
-    return;
-  }
-
-  if (!confirm('Отправить это сообщение всем игрокам? Действие нельзя отменить.')) return;
-
-  btn.disabled = true;
-  msgEl.style.color = '#8e8e93';
-  msgEl.innerText = 'Отправка... это может занять время';
-
-  try {
-    const res = await fetch('/api/broadcast', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData: tg.initData, text })
-    });
-    const data = await res.json();
-
-    if (!data.ok) {
-      msgEl.style.color = '#ff3b30';
-      msgEl.innerText = 'Ошибка: ' + (data.error || 'неизвестная');
-      btn.disabled = false;
-      return;
+function wireBroadcast(){
+  const el=id=>document.getElementById(id);
+  const box=el('newsRecipients'), summary=el('broadcastMsg'), send=el('sendBtn'), recover=el('newsRecover');
+  const field=el('broadcastText'), selectAll=el('newsSelectAll'), clearAll=el('newsClearAll');
+  const key='arm-wrestling-news-campaign-v1';
+  let id=null, busy=false, recipients=[], loaded=false;
+  try { id=localStorage.getItem(key); } catch (_) {}
+  const saveId=value=>{id=value;try { if(value)localStorage.setItem(key,value);else localStorage.removeItem(key); } catch (_){}};
+  const selected=()=>Array.from(box.querySelectorAll('input:checked'),input=>input.value);
+  const render=()=>{
+    const n=selected().length;
+    send.textContent='Отправить выбранным ('+n+')';
+    send.disabled=busy||Boolean(id)||!n||!field.value.trim();
+    recover.hidden=!id;
+    recover.disabled=busy;
+    selectAll.disabled=clearAll.disabled=busy||!recipients.length;
+    for(const input of box.querySelectorAll('input')) input.disabled=busy;
+  };
+  const notify=(text,error=false)=>{
+    summary.textContent=text;summary.style.color=error?'#ff7777':'#ddd';
+  };
+  async function api(action,data={}){
+    const response=await fetch('/api/broadcast',{method:'POST',headers:{'Content-Type':'application/json'},
+      signal:AbortSignal.timeout(55000),
+      body:JSON.stringify({initData:tg.initData,action,...data})});
+    const result=await response.json();
+    if(!response.ok||!result.ok){
+      const error=new Error(result.error||'Статус не получен');
+      error.status=response.status;throw error;
     }
-
-    msgEl.style.color = '#34c759';
-    msgEl.innerText = `Готово: доставлено ${data.sent} из ${data.total} (не удалось: ${data.failed})`;
-    textEl.value = '';
-    btn.disabled = false;
-  } catch (e) {
-    msgEl.style.color = '#ff3b30';
-    msgEl.innerText = 'Ошибка сети';
-    btn.disabled = false;
+    return result;
   }
+  const describe=result=>{
+    const c=result.counts;
+    return 'Telegram принял: '+c.sent+' · Не принял: '+c.failed+' · Отписались: '+c.skipped+
+      ' · Неизвестно: '+(c.sending+c.unknown)+' · Осталось: '+c.pending;
+  };
+  async function drain(result){
+    notify(describe(result));
+    while(result.counts.pending>0&&!result.expired){
+      result=await api('next',{id});notify(describe(result));
+    }
+    if(result.expired&&result.counts.pending) notify(describe(result)+' · Время кампании истекло.');
+    else notify(describe(result)+(result.counts.sending||result.counts.unknown?' · Неизвестные попытки не повторяются.':' · Завершено.'));
+    saveId(null);
+    field.value='';
+  }
+  async function confirmSend(text){
+    if(typeof tg.showConfirm==='function'){
+      try{return await new Promise((resolve,reject)=>{try{tg.showConfirm(text,resolve)}catch(error){reject(error)}})}
+      catch(_){}
+    }
+    return window.confirm(text);
+  }
+  el('newsRecipientDetails').addEventListener('toggle',async event=>{
+    if(!event.currentTarget.open||loaded||busy)return;
+    busy=true;render();box.textContent='Загрузка…';
+    try{
+      const result=await api('list');recipients=result.recipients;
+      box.textContent=recipients.length?'':'Пока никто не подписался на уведомления.';
+      for(const recipient of recipients){
+        const label=document.createElement('label');label.className='news-recipient';
+        const input=document.createElement('input');input.type='checkbox';input.value=recipient.id;
+        const text=document.createElement('span');text.textContent=recipient.name+' · '+recipient.id;
+        label.append(input,text);box.append(label);
+      }
+      loaded=true;
+    }catch(error){box.textContent='Не удалось открыть список. Закрой и открой его снова.';notify(error.message,true)}
+    finally{busy=false;render()}
+  });
+  field.addEventListener('input',render);
+  box.addEventListener('change',render);
+  selectAll.onclick=()=>{for(const input of box.querySelectorAll('input'))input.checked=true;render()};
+  clearAll.onclick=()=>{for(const input of box.querySelectorAll('input'))input.checked=false;render()};
+  send.onclick=async()=>{
+    const text=field.value.trim(),recipientIds=selected();
+    if(busy||id||!text||!recipientIds.length)return;
+    busy=true;render();
+    try{
+      if(!await confirmSend('Отправить уведомление выбранным подписчикам: '+recipientIds.length+'?'))return;
+      saveId(crypto.randomUUID());
+      const result=await api('start',{id,text,recipientIds});
+      saveId(result.id);
+      await drain(result);
+    }catch(error){
+      if(error.status===400||error.status===409){saveId(null);notify(error.message,true);}
+      else notify('Не удалось получить итог. Проверь предыдущую отправку, не создавай новую.',true);
+    }finally{busy=false;render()}
+  };
+  recover.onclick=async()=>{
+    if(busy||!id)return;
+    busy=true;render();
+    try{
+      const result=await api('status',{id});
+      notify(describe(result));
+      if(result.counts.pending>0&&!result.expired){
+        if(await confirmSend('Продолжить эту отправку? Уже обработанные попытки не повторятся.'))await drain(result);
+      } else { saveId(null);field.value=''; }
+    }catch(error){
+      if(error.status===404){saveId(null);notify('Кампания не найдена. Отправку можно начать заново.');}
+      else notify('Статус пока недоступен. Новую отправку не начинай.',true);
+    }finally{busy=false;render()}
+  };
+  render();
 }
 
 load();
