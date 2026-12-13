@@ -37,7 +37,7 @@ const POPUP_REWARD_COOLDOWN_MS = 30 * 1000;
 
 // Бонус за подписку на Telegram-канал — выдаётся один раз, проверяется через Telegram API.
 // Бот должен быть добавлен в канал администратором, иначе проверка не сработает.
-const CHANNEL_USERNAME = '@wrestlerclicker';
+const { getNewsChannel } = require('../lib/news-channel');
 const CHANNEL_BONUS_COINS = 300000;
 
 // Бизнесы и расчёт пассивного дохода вынесены в отдельный файл — его же использует
@@ -484,22 +484,26 @@ module.exports = async function handler(req, res) {
           return res.status(400).json({ ok: false, error: 'Already claimed', user });
         }
 
+        const news = getNewsChannel();
+        if (!news) return res.status(503).json({ ok: false, error: 'Channel check unavailable', user });
+
         // Спрашиваем у Telegram напрямую, подписан ли пользователь —
         // клиенту в этом вопросе доверять нельзя
         let isMember = false;
         try {
           const tgRes = await fetch(
-            `https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(CHANNEL_USERNAME)}&user_id=${telegramId}`
+            `https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(news.chatId)}&user_id=${telegramId}`
           );
           const tgData = await tgRes.json();
           if (tgData.ok) {
             const status = tgData.result.status;
             isMember = status === 'member' || status === 'administrator' || status === 'creator';
           } else {
-            console.error('getChatMember failed:', tgData);
+            console.error('Channel membership check failed', tgData.error_code);
+            return res.status(503).json({ ok: false, error: 'Channel check unavailable', user });
           }
-        } catch (e) {
-          console.error('getChatMember error:', e);
+        } catch {
+          return res.status(503).json({ ok: false, error: 'Channel check unavailable', user });
         }
 
         if (!isMember) {
