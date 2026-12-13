@@ -633,6 +633,8 @@
             color:#fff4e3;text-shadow:0 5px 21px rgba(238,155,48,.2)
         }
         .arena-intro p{font-size:12px;color:#b9a68d;line-height:1.6}
+        #arenaNewsChannel{display:inline-block;margin:8px 0 0;padding:7px 14px;font-size:12px}
+        #arenaNewsChannel[hidden]{display:none}
         #main-view .clicker-wrapper{
             order:1;width:100%;max-width:540px;margin:7px 0 12px;padding:12px 18px 15px;
             background:linear-gradient(160deg,#352519,#211712 65%,#19110e);
@@ -801,7 +803,7 @@
 
         <!-- 3. Main (Clicker + Roulette) -->
         <div id="main-view" class="view active">
-            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p></div>
+            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p><button type="button" class="action-btn" id="arenaNewsChannel" hidden onclick="app.openChannel()">🏆 Մրցույթներ և նորություններ</button></div>
             <div class="bg-decor-grid"></div>
             <div class="bg-decor-circle"></div>
 
@@ -908,8 +910,8 @@
             <div class="ref-banner" style="text-align: left; padding: 16px;">
                 <h3 style="font-size: 15px; margin-bottom: 6px;">📢 Բաժանորդագրվիր մեր ալիքին</h3>
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Ստացիր <span class="ref-bonus-highlight">+300,000 💰</span> բաժանորդագրության համար (մեկանգամյա)</p>
-                <button class="action-btn" style="width: 100%; margin: 0 0 8px 0; padding: 10px;" onclick="app.openChannel()">📢 Բացել ալիքը</button>
-                <button class="action-btn success-btn" id="channelBonusBtn" style="width: 100%; margin: 0; padding: 12px;" onclick="app.claimChannelBonus()">✅ Ստուգել և ստանալ</button>
+                <button class="action-btn" style="width: 100%; margin: 0 0 8px 0; padding: 10px;" id="bonusNewsChannel" type="button" disabled onclick="app.openChannel()">📢 Բացել ալիքը</button>
+                <button class="action-btn success-btn" id="channelBonusBtn" disabled style="width: 100%; margin: 0; padding: 12px;" onclick="app.claimChannelBonus()">✅ Ստուգել և ստանալ</button>
                 <p id="channelBonusMsg" style="font-size: 11px; color: var(--text-muted); margin-top: 8px; text-align: center;"></p>
             </div>
         </div>
@@ -1897,8 +1899,38 @@
  this.renderPopupRewardButton();
 },
 
+            async loadNewsChannel() {
+                try {
+                    const response = await fetch('/api/webhook?public=channel', {cache: 'no-store'});
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (!/^https:\/\/t\.me\/\+[A-Za-z0-9_-]{8,64}$/.test(data.url || '')) return;
+                    this.newsChannelUrl = data.url;
+                    document.getElementById('arenaNewsChannel').hidden = false;
+                    document.getElementById('bonusNewsChannel').disabled = false;
+                } catch (_) { /* The game stays playable if the channel is unavailable. */ }
+                finally { this.renderChannelBonusButton(); }
+            },
+
+            openChannel() {
+                if (!this.newsChannelUrl) return;
+                if (typeof this.tg.openTelegramLink === 'function') {
+                    try { this.tg.openTelegramLink(this.newsChannelUrl); return; } catch (_) {}
+                }
+                window.open(this.newsChannelUrl, '_blank', 'noopener,noreferrer');
+            },
+
+            renderChannelBonusButton() {
+                const button = document.getElementById('channelBonusBtn');
+                if (!button) return;
+                const claimed = Boolean(this.state.channelBonusClaimed);
+                button.disabled = claimed || !this.newsChannelUrl || Boolean(this.channelBonusPending);
+                button.textContent = claimed ? 'Ստացված է ✅' : '✅ Ստուգել և ստանալ';
+            },
+
             async claimChannelBonus() {
-                if (this.state.channelBonusClaimed) return;
+                if (this.state.channelBonusClaimed || !this.newsChannelUrl || this.channelBonusPending) return;
+                this.channelBonusPending = true;
 
                 const btnEl = document.getElementById('channelBonusBtn');
                 const msgEl = document.getElementById('channelBonusMsg');
@@ -1908,14 +1940,17 @@
                     msgEl.innerText = 'Ստուգվում է...';
                 }
 
-                const result = await this.callApi('claimChannelBonus');
+                const result = await this.callApi('claimChannelBonus').catch(() => ({ok: false, error: 'Channel check unavailable'}));
+                this.channelBonusPending = false;
 
                 if (!result.ok) {
                     if (msgEl) {
                         msgEl.style.color = 'var(--accent-red)';
                         msgEl.innerText = result.error === 'Already claimed'
                             ? 'Դուք արդեն ստացել եք այս բոնուսը:'
-                            : 'Դուք դեռ բաժանորդագրված չեք ալիքին: Բացեք ալիքը և բաժանորդագրվեք:';
+                            : result.error === 'Not subscribed'
+                                ? 'Դուք դեռ բաժանորդագրված չեք ալիքին։ Բացեք ալիքը և բաժանորդագրվեք։'
+                                : 'Չհաջողվեց ստուգել բաժանորդագրությունը։ Փորձեք ավելի ուշ։';
                     }
                     if (result.user) this.applyUserState(result.user);
                     this.renderChannelBonusButton();
@@ -2305,6 +2340,7 @@
           }
         }
 
+        void app.loadNewsChannel();
         app.init();
     </script>
 </body>

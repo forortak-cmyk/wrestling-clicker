@@ -1,4 +1,11 @@
+const { getNewsChannel } = require('../lib/news-channel');
+
 module.exports = async function handler(req, res) {
+  const news = getNewsChannel();
+  if (req.method === 'GET' && req.query?.public === 'channel') {
+    res.setHeader('Cache-Control', 'no-store');
+    return news ? res.status(200).json({ url: news.url }) : res.status(404).json({ error: 'Channel unavailable' });
+  }
   if (req.method !== 'POST') {
     return res.status(200).send('Bot is running');
   }
@@ -114,7 +121,8 @@ module.exports = async function handler(req, res) {
         text: 'Привет! Жми кнопку, чтобы открыть приложение 👇',
         reply_markup: {
           inline_keyboard: [
-            [{ text: '🎮 Открыть приложение', url: APP_URL }]
+            [{ text: '🎮 Открыть приложение', url: APP_URL }],
+            ...(news ? [[{ text: '🏆 Մրցույթներ և նորություններ', url: news.url }]] : [])
           ]
         }
       })
