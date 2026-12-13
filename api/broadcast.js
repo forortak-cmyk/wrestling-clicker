@@ -21,11 +21,11 @@ function verifyTelegramInitData(initData, botToken) {
   const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
   const computedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
 
-  if (computedHash !== hash) return null;
+  if (!/^[a-f0-9]{64}$/.test(hash) || !crypto.timingSafeEqual(Buffer.from(computedHash,'hex'),Buffer.from(hash,'hex'))) return null;
 
   const authDate = parseInt(params.get('auth_date'), 10);
   const now = Math.floor(Date.now() / 1000);
-  if (!authDate || now - authDate > 86400) return null;
+  if (!authDate || now - authDate > 3600 || authDate > now + 60) return null;
 
   const userJson = params.get('user');
   if (!userJson) return null;
@@ -36,61 +36,93 @@ function verifyTelegramInitData(initData, botToken) {
   }
 }
 
+const statuses = ['pending','sending','sent','failed','skipped','unknown'];
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const validId = value => /^[1-9][0-9]{0,15}$/.test(value) && Number.isSafeInteger(Number(value));
+const hour = 3600000;
+
+async function checked(request) {
+  const result = await request;
+  if (result.error) throw new Error('Storage unavailable');
+  return result;
+}
+
 module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(200).send('Broadcast API is running');
-  }
-
-  if (!BOT_TOKEN || !SUPABASE_SERVICE_ROLE_KEY || !ADMIN_ID) {
-    console.error('Missing BOT_TOKEN, SUPABASE_SERVICE_ROLE_KEY or ADMIN_TELEGRAM_ID env vars');
-    return res.status(500).json({ ok: false, error: 'Server misconfigured' });
-  }
-
-  const { initData, text } = req.body || {};
-  const tgUser = verifyTelegramInitData(initData, BOT_TOKEN);
-
-  // Только твой Telegram ID может запустить рассылку — все остальные получают отказ
-  if (!tgUser || String(tgUser.id) !== String(ADMIN_ID)) {
-    return res.status(403).json({ ok: false, error: 'Forbidden' });
-  }
-
-  const message = (text || '').trim();
-  if (!message) {
-    return res.status(400).json({ ok: false, error: 'Empty message' });
-  }
-  if (message.length > 4000) {
-    return res.status(400).json({ ok: false, error: 'Message too long' });
-  }
-
-  const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
+  res.setHeader('Cache-Control','no-store');
+  if (req.method !== 'POST') return res.status(405).json({ok:false,error:'Method not allowed'});
+  if (!BOT_TOKEN || !SUPABASE_SERVICE_ROLE_KEY || !ADMIN_ID) return res.status(503).json({ok:false,error:'Unavailable'});
+  const {initData, action, text, recipientIds, id: inputId} = req.body || {};
+  const user = typeof initData === 'string' && verifyTelegramInitData(initData,BOT_TOKEN);
+  if (!user || String(user.id) !== String(ADMIN_ID)) return res.status(403).json({ok:false,error:'Reopen /admin in Telegram'});
+  const db = createClient(SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY);
+  let id = String(inputId || '');
   try {
-    const { data: users, error } = await db.from('users').select('telegram_id');
-    if (error) throw error;
-
-    let sent = 0;
-    let failed = 0;
-
-    // Отправляем по очереди с небольшой паузой, чтобы не упереться
-    // в лимиты Telegram (около 30 сообщений в секунду на бота)
-    for (const u of users) {
-      try {
-        const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: u.telegram_id, text: message })
-        });
-        const tgData = await tgRes.json();
-        if (tgData.ok) sent++; else failed++;
-      } catch (e) {
-        failed++;
+    if (action==='list') {
+      const recipients=[];
+      for(let offset=0; offset<=5000; offset+=500) {
+        const {data}=await checked(db.from('news_notification_preferences')
+           .select('telegram_id,users!inner(username)').eq('enabled',true)
+           .order('telegram_id').range(offset,offset+499));
+        for(const row of data) recipients.push({id:String(row.telegram_id),name:String(row.users?.username||'Игрок')});
+        if(recipients.length>5000) return res.status(409).json({ok:false,error:'Too many recipients'});
+        if(data.length<500) break;
       }
-      await new Promise(r => setTimeout(r, 35));
+      return res.status(200).json({ok:true,recipients});
     }
+    if (!uuid.test(id) || !['start','next','status'].includes(action))
+      return res.status(400).json({ok:false,error:'Invalid campaign'});
+    if(action==='start') {
+      const message = typeof text==='string' ? text.trim() : '';
+      if(!message || message.length>3600 || !Array.isArray(recipientIds) ||
+        recipientIds.length<1 || recipientIds.length>5000 || recipientIds.some(x=>typeof x!=='string'||!validId(x)))
+        return res.status(400).json({ok:false,error:'Invalid text or selection'});
+      const ids=[...new Set(recipientIds)].sort();
+      const fingerprint=crypto.createHash('sha256').update(JSON.stringify([message,ids])).digest('hex');
+      const started=await db.rpc('start_news_notification',{p_id:id,p_fingerprint:fingerprint,p_message:message,p_ids:ids});
+      if(started.error?.message==='no_subscribed_recipients') return res.status(409).json({ok:false,error:'No subscribed recipients'});
+      if(started.error || typeof started.data!=='string' || !uuid.test(started.data)) throw new Error('Campaign could not be created');
+      id=started.data;
+    }
+    const {data:campaign}=await checked(db.from('news_notification_campaigns')
+      .select('message,created_at').eq('id',id).maybeSingle());
+    if(!campaign) return res.status(404).json({ok:false,error:'Campaign not found'});
+    const expired=Date.now()-Date.parse(campaign.created_at)>=2*hour;
 
-    return res.status(200).json({ ok: true, sent, failed, total: users.length });
-  } catch (e) {
-    console.error('Broadcast API error:', e);
-    return res.status(500).json({ ok: false, error: 'Server error' });
+    if(action==='next'&&!expired){
+      const {data: batch}=await checked(db.rpc('claim_news_notifications',{p_id:id}));
+      for(const row of batch){
+        const recipient=String(row.recipient);
+        let status='unknown';
+        try {
+          const {data: current}=await checked(db.from('news_notification_preferences').select('enabled')
+            .eq('telegram_id',recipient).maybeSingle().abortSignal(AbortSignal.timeout(3000)));
+          if(!current?.enabled) status='skipped';
+          else {
+            const sent=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage',{
+              method:'POST',headers:{'Content-Type':'application/json'},
+              signal:AbortSignal.timeout(5000),
+              body:JSON.stringify({chat_id:Number(recipient),text:campaign.message+
+                '\n\n🔕 Անջատել ծանուցումները՝ խաղի «Անձնական» բաժնում։',
+                link_preview_options:{is_disabled:true}})
+            });
+            const info=await sent.json();
+            if(sent.ok && info.ok===true && Number.isSafeInteger(info.result?.message_id)) status='sent';
+            else if(info.ok===false && sent.status<500) status='failed';
+          }
+        } catch (_) { /* An uncertain attempt must never be retried automatically. */ }
+        await checked(db.from('news_notification_deliveries').update({status,changed_at:new Date().toISOString()})
+          .eq('campaign_id',id).eq('telegram_id',recipient).eq('status','sending').abortSignal(AbortSignal.timeout(3000)));
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }
+    }
+    const counts=await Promise.all(statuses.map(async status=>{
+      const v=await checked(db.from('news_notification_deliveries').select('status',{count:'exact',head:true})
+        .eq('campaign_id',id).eq('status',status));
+      if(!Number.isSafeInteger(v.count)) throw new Error('Status unavailable');
+      return [status,v.count];
+    }));
+    return res.status(200).json({ok:true,id,expired,counts:Object.fromEntries(counts)});
+  } catch (_) {
+    return res.status(503).json({ok:false,error:'Status unavailable; do not restart the campaign'});
   }
 };

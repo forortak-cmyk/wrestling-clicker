@@ -633,6 +633,13 @@
             color:#fff4e3;text-shadow:0 5px 21px rgba(238,155,48,.2)
         }
         .arena-intro p{font-size:12px;color:#b9a68d;line-height:1.6}
+        #newsOptInDialog{box-sizing:border-box;width:min(calc(100% - 32px),390px);margin:auto;padding:20px;border-radius:18px;border:1px solid #876036;background:#201711;color:#fff3da}
+        #newsOptInDialog::backdrop{background:#0b0806aa}
+        #newsOptInDialog h2{font-size:18px;margin:0 0 8px}
+        #newsOptInDialog p,#newsProfileStatus{font-size:13px;line-height:1.5}
+        #newsOptInDialog .news-choice{display:flex;gap:10px;margin-top:12px}
+        #newsOptInDialog .news-choice button{flex:1;margin:0;font-size:12px}
+        #newsOptInDialog button:disabled,#newsProfileButton:disabled{opacity:.55}
         #arenaNewsChannel{display:inline-block;margin:8px 0 0;padding:7px 14px;font-size:12px}
         #arenaNewsChannel[hidden]{display:none}
         #main-view .clicker-wrapper{
@@ -928,6 +935,11 @@
                 <div class="card-item"><div class="card-info"><h3>Հրավիրող (ID)</h3><p id="profileReferrer">Բացակայում է</p></div></div>
                 <div class="card-item"><div class="card-info"><h3>Հրավիրվածների քանակը</h3><p id="profileRefCount">0</p></div></div>
             </div>
+            <div class="ref-banner" style="text-align:left;padding:14px;">
+                <h3>🔔 Telegram-ի ծանուցումներ</h3>
+                <p id="newsProfileStatus" role="status">Բեռնվում է…</p>
+                <button class="action-btn" id="newsProfileButton" type="button" style="margin:8px 0 0;" disabled onclick="app.setNewsPreference(!app.newsPreference?.enabled)">Փոխել</button>
+            </div>
         <div class="ref-banner" id="adDiagnosticsPanel" style="text-align:left; padding:14px; margin:12px 16px; border:1px solid rgba(255,215,0,.3);">
           <h3 style="font-size:14px; margin-bottom:8px;">🛠 Проверка рекламы / Գովազդի ստուգում</h3>
           <p id="adDiagnosticsResult" style="font-size:12px; line-height:1.6; white-space:pre-line;">Нажми «Проверить Monetag»</p>
@@ -984,6 +996,15 @@
         </button>
     </div>
 
+    <dialog id="newsOptInDialog" aria-labelledby="newsOptInTitle">
+        <h2 id="newsOptInTitle">🔔 Ցանկանո՞ւմ ես ծանուցումներ ստանալ։</h2>
+        <p>Բոտը քեզ կտեղեկացնի մրցույթների, նորությունների և բոնուսների մասին։ Կարող ես ցանկացած պահի անջատել «Անձնական» բաժնում։</p>
+        <div class="news-choice">
+            <button type="button" class="action-btn" onclick="app.setNewsPreference(false)">Ոչ, շնորհակալություն</button>
+            <button type="button" class="action-btn success-btn" onclick="app.setNewsPreference(true)">Այո, միացնել</button>
+        </div>
+        <p id="newsOptInStatus" role="status"></p>
+    </dialog>
     <!-- Quick Donate Modal -->
     <div class="quick-donate-overlay" id="quickDonateOverlay">
         <div class="quick-donate-panel">
@@ -1100,7 +1121,7 @@
             // проверяет подлинность и не доверяет тому, что говорит клиент
             async callApi(action, payload) {
                 // Serialize player mutations: clicking, buying and collecting must not race the state_version lock.
-                const readOnly = new Set(['load', 'referralsList', 'myWithdrawals']);
+                const readOnly = new Set(['load', 'referralsList', 'myWithdrawals', 'notificationPreference']);
                 const run = async () => {
                     const started = performance.now();
                     try {
@@ -1613,6 +1634,7 @@
                     this.state.myReferrerId ? 'none' : 'block';
 
                 this.dataLoaded = true;
+                void this.loadNewsPreference();
 
                 // Если что-то накопилось от бизнесов — показываем плавающую кнопку сбора
                 if ((result.pendingBusinessIncome || 0) > 0) {
@@ -1898,6 +1920,63 @@
  }catch(e){if(msg)msg.innerText='Գովազդ չկա։ Փորձեք ավելի ուշ։';}
  this.renderPopupRewardButton();
 },
+
+            async loadNewsPreference() {
+                const result=await this.callApi('notificationPreference');
+                const note=document.getElementById('newsProfileStatus');
+                const dialog=document.getElementById('newsOptInDialog');
+                if(!result.ok) { note.textContent='Ծանուցումների կարգավորումը հասանելի չէ։'; return; }
+                this.newsPreference={enabled:result.enabled===true,answered:result.answered===true};
+                this.renderNewsPreference();
+                if(!this.newsPreference.answered && !dialog.open && typeof dialog.showModal==='function'){
+                    dialog.addEventListener('cancel',event=>{event.preventDefault();void this.setNewsPreference(false)},{once:true});
+                    dialog.showModal();
+                }
+            },
+
+            renderNewsPreference() {
+                const button=document.getElementById('newsProfileButton');
+                const note=document.getElementById('newsProfileStatus');
+                const dialog=document.getElementById('newsOptInDialog');
+                const enabled=this.newsPreference?.enabled===true;
+                button.disabled=!this.newsPreference || Boolean(this.newsPreferenceBusy);
+                button.textContent=enabled?'Անջատել':'Միացնել';
+                note.textContent=enabled?'Ծանուցումները միացված են։':'Ծանուցումներն անջատված են։';
+                for(const choice of dialog.querySelectorAll('button')) choice.disabled=Boolean(this.newsPreferenceBusy);
+            },
+
+            async setNewsPreference(enabled) {
+                if(!this.newsPreference || this.newsPreferenceBusy) return;
+                this.newsPreferenceBusy=true;
+                this.renderNewsPreference();
+                const dialog=document.getElementById('newsOptInDialog');
+                const note=document.getElementById('newsOptInStatus');
+                note.textContent='';
+                try {
+                    if(enabled && this.tg.initDataUnsafe?.user?.allows_write_to_pm!==true && typeof this.tg.requestWriteAccess==='function'){
+                        enabled=await new Promise(resolve=>{
+                            const timeout=setTimeout(()=>resolve(null),30000);
+                            try { this.tg.requestWriteAccess(allowed=>{ clearTimeout(timeout);resolve(allowed===true); }); }
+                            catch (_) { clearTimeout(timeout);resolve(null); }
+                        });
+                        if(enabled===null) throw new Error('Permission unavailable');
+                    }
+                    const result=await this.callApi('setNotificationPreference',{enabled});
+                    if(!result.ok) throw new Error('Preference could not be saved');
+                    this.newsPreference={enabled:result.enabled===true,answered:true};
+                    if(dialog.open) dialog.close();
+                } catch (_) {
+                    const message='Չհաջողվեց պահպանել ընտրությունը։ Փորձիր կրկին։';
+                    this.newsPreferenceError=message;
+                } finally {
+                    this.newsPreferenceBusy=false;
+                    this.renderNewsPreference();
+                    if(this.newsPreferenceError){
+                        (dialog.open?note:document.getElementById('newsProfileStatus')).textContent=this.newsPreferenceError;
+                        this.newsPreferenceError=null;
+                    }
+                }
+            },
 
             async loadNewsChannel() {
                 try {

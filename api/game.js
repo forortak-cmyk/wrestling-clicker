@@ -135,6 +135,19 @@ module.exports = async function handler(req, res) {
   const userName = tgUser.first_name || 'Խաղացող';
 
   try {
+    if (action === 'notificationPreference') {
+      const {data,error}=await db.from('news_notification_preferences').select('enabled')
+        .eq('telegram_id',telegramId).maybeSingle();
+      if(error) return res.status(503).json({ok:false,error:'Preference unavailable'});
+      return res.status(200).json({ok:true,answered:data!==null,enabled:data?.enabled===true});
+    }
+    if (action === 'setNotificationPreference') {
+      if(typeof payload?.enabled!=='boolean') return res.status(400).json({ok:false,error:'Invalid preference'});
+      const {error}=await db.from('news_notification_preferences')
+        .upsert({telegram_id:telegramId,enabled:payload.enabled,updated_at:new Date().toISOString()},{onConflict:'telegram_id'});
+      if(error) return res.status(503).json({ok:false,error:'Preference unavailable'});
+      return res.status(200).json({ok:true,answered:true,enabled:payload.enabled});
+    }
     let { data: user, error } = await db.from('users').select('*').eq('telegram_id', telegramId).maybeSingle();
     if (error) throw error;
 
