@@ -84,7 +84,7 @@ function verifyTelegramInitData(initData, botToken) {
   const userJson = params.get('user');
   if (!userJson) return null;
   try {
-    return JSON.parse(userJson);
+    return { user: JSON.parse(userJson), startParam: params.get('start_param') || '' };
   } catch {
     return null;
   }
@@ -126,7 +126,8 @@ module.exports = async function handler(req, res) {
 
   const { initData, action, payload } = req.body || {};
 
-  const tgUser = verifyTelegramInitData(initData, BOT_TOKEN);
+  const launch = verifyTelegramInitData(initData, BOT_TOKEN);
+  const tgUser = launch?.user;
   if (!tgUser || !tgUser.id) {
     return res.status(401).json({ ok: false, error: 'Invalid Telegram signature' });
   }
@@ -152,14 +153,26 @@ module.exports = async function handler(req, res) {
     if (error) throw error;
 
     if (!user) {
+      // Attribute only the first registration, from the launch Telegram signed.
+      // Inserting the referral and initial balance together prevents double credit on retries.
+      const code = /^ref_([1-9]\d{0,15})$/.exec(launch.startParam);
+      const candidate = code ? Number(code[1]) : null;
+      let referrerId = null;
+      if (Number.isSafeInteger(candidate) && candidate !== telegramId) {
+        const { data: referrer, error: lookupError } = await db.from('users')
+          .select('telegram_id').eq('telegram_id', candidate).maybeSingle();
+        if (lookupError) throw lookupError;
+        if (referrer) referrerId = candidate;
+      }
+      const welcomeCoins = referrerId ? REFERRER_BONUS : 0;
       const { data: created, error: insertErr } = await db.from('users').insert([{
         telegram_id: telegramId,
         username: userName,
-        balance: 0,
-        total_earned: 0,
+        balance: welcomeCoins,
+        total_earned: welcomeCoins,
         click_power: 1,
         xp: 0,
-        referrer_id: null,
+        referrer_id: referrerId,
         ref_claimed: 0,
         last_spin: 0,
         vouchers: [],
@@ -178,8 +191,17 @@ module.exports = async function handler(req, res) {
         bp_claimed_premium: [],
         bp_season: getCurrentSeason(Date.now()).seasonNumber
       }]).select().single();
-      if (insertErr) throw insertErr;
-      user = created;
+      if (insertErr?.code === '23505') {
+        // A concurrent request may have registered this Telegram user first.
+        const { data: existing, error: existingError } = await db.from('users')
+          .select('*').eq('telegram_id', telegramId).maybeSingle();
+        if (existingError) throw existingError;
+        if (!existing) throw insertErr;
+        user = existing;
+      } else {
+        if (insertErr) throw insertErr;
+        user = created;
+      }
     }
 
     // Боевой пропуск: сезон длится 30 дней и меняется автоматически по времени.

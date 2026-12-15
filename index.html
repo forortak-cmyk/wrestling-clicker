@@ -760,6 +760,13 @@
                 <p>Յուրաքանչյուր հրավիրված ընկերոջ համար ստացե՛ք <span class="ref-bonus-highlight">+10,000 💰</span></p>
                 <p>Ինչպես նաև նրանց վաստակի <span class="ref-bonus-highlight">10%-ը</span>:</p>
             </div>
+            <div class="ref-banner">
+                <p>Ուղարկե՛ք հղումը ընկերոջը։ Եթե նա առաջին անգամ մտնի խաղ ձեր հղումով, հրավերը կգրանցվի ավտոմատ։</p>
+                <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+                    <button type="button" class="action-btn success-btn" onclick="app.shareReferralLink()">Կիսվել հղումով</button>
+                    <button type="button" class="action-btn" onclick="app.copyReferralLink()">Պատճենել հղումը</button>
+                </div>
+            </div>
             <div class="ref-banner" style="background: var(--bg-header-2); padding: 12px;">
                 <h3 style="font-size: 13px; color: var(--text-muted); margin-bottom: 5px; text-align: left;">Ձեր ID-ն:</h3>
                 <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -1565,6 +1572,42 @@
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
 
                 // Естественная пауза после апгрейда — хороший момент для рекламы
+            },
+
+            getReferralLink() {
+                const id = this.tg.initDataUnsafe?.user?.id;
+                if (!this.dataLoaded || !Number.isSafeInteger(id) || id < 1) return null;
+                return `https://t.me/Wrestler_clicker_bot/app?startapp=ref_${id}`;
+            },
+
+            referralNotice(text) {
+                if (typeof this.tg.showAlert === 'function') {
+                    try { this.tg.showAlert(text); return; } catch (_) {}
+                }
+                window.alert(text);
+            },
+
+            shareReferralLink() {
+                const link = this.getReferralLink();
+                if (!link) return this.referralNotice('Հղումը դեռ հասանելի չէ։ Փորձե՛ք նորից Telegram-ում։');
+                const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}`;
+                if (typeof this.tg.openTelegramLink === 'function') {
+                    try { this.tg.openTelegramLink(shareUrl); return; } catch (_) {}
+                }
+                this.copyReferralLink();
+            },
+
+            async copyReferralLink() {
+                const link = this.getReferralLink();
+                if (!link) return this.referralNotice('Հղումը դեռ հասանելի չէ։ Փորձե՛ք նորից Telegram-ում։');
+                const success = () => this.referralNotice('Հղումը պատճենված է։');
+                try {
+                    if (navigator.clipboard?.writeText) {
+                        await navigator.clipboard.writeText(link);
+                        return success();
+                    }
+                } catch (_) {}
+                this.fallbackCopy(link, success, () => this.referralNotice(link));
             },
 
             copyMyId() {
