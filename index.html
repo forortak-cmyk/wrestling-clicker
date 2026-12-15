@@ -642,6 +642,12 @@
         #newsOptInDialog button:disabled,#newsProfileButton:disabled{opacity:.55}
         #arenaNewsChannel{display:inline-block;margin:8px 0 0;padding:7px 14px;font-size:12px}
         #arenaNewsChannel[hidden]{display:none}
+        #referralReleaseNotice{max-width:100%;box-sizing:border-box;margin:10px 0 3px;padding:10px 12px;border:1px solid #876036;border-radius:14px;background:#201711;text-align:left}
+        #referralReleaseNotice[hidden]{display:none}
+        #referralReleaseNotice strong{color:#ffdc91;font-size:13px}
+        #referralReleaseNotice button{margin:6px 0 0;font-size:12px}
+        #referralReleaseNotice .release-dismiss{float:right;color:#ffdc91;background:none;border:none;padding:0 6px;font-size:20px;line-height:1}
+
         #main-view .clicker-wrapper{
             order:1;width:100%;max-width:540px;margin:7px 0 12px;padding:12px 18px 15px;
             background:linear-gradient(160deg,#352519,#211712 65%,#19110e);
@@ -817,7 +823,14 @@
 
         <!-- 3. Main (Clicker + Roulette) -->
         <div id="main-view" class="view active">
-            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p><button type="button" class="action-btn" id="arenaNewsChannel" hidden onclick="app.openChannel()">🏆 Մրցույթներ և նորություններ</button></div>
+            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p><button type="button" class="action-btn" id="arenaNewsChannel" hidden onclick="app.openChannel()">🏆 Մրցույթներ և նորություններ</button>
+            <aside id="referralReleaseNotice" aria-label="Նորություն" hidden>
+                <button class="release-dismiss" type="button" aria-label="Փակել" onclick="app.dismissReferralNotice()">×</button>
+                <strong>🤝 Ընկերներին հրավիրելն ավելի հեշտ է</strong>
+                <p>Ուղարկի՛ր քո հղումը։ Երբ ընկերդ առաջին անգամ խաղ մտնի այդ հղումով, հրավերը կգրանցվի ավտոմատ՝ առանց ID մուտքագրելու։ Հավաքի՛ր խաղային մետաղադրամներն ավելի արագ։ Դուրսբերման պայմանները չեն փոխվել։</p>
+                <button class="action-btn success-btn" type="button" onclick="app.switchView('referrals', document.getElementById('navReferralsBtn'))">Բացել «Ընկերներ» բաժինը</button>
+            </aside>
+            </div>
             <div class="bg-decor-grid"></div>
             <div class="bg-decor-circle"></div>
 
@@ -983,7 +996,7 @@
         <button class="nav-btn" onclick="app.switchView('shop', this)">
             <span class="icon">🛒</span><span>Խանութ</span>
         </button>
-        <button class="nav-btn" onclick="app.switchView('referrals', this)">
+        <button class="nav-btn" id="navReferralsBtn" onclick="app.switchView('referrals', this)">
             <span class="icon">👥</span><span>Ընկերներ</span>
         </button>
         <button class="nav-btn" onclick="app.switchView('businesses', this)">
@@ -1103,6 +1116,7 @@
             init() {
                 this.tg.expand();
                 this.tg.ready();
+                this.showReferralNotice();
 
                 const tgUser = this.tg.initDataUnsafe?.user;
                 if (tgUser) {
@@ -1572,6 +1586,17 @@
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
 
                 // Естественная пауза после апгрейда — хороший момент для рекламы
+            },
+
+            showReferralNotice() {
+                if (Date.now() >= Date.parse('2026-12-23T00:00:00+04:00')) return;
+                try { if (localStorage.getItem('wc_referral_notice_dec15') === 'dismissed') return; } catch (_) {}
+                document.getElementById('referralReleaseNotice').hidden = false;
+            },
+
+            dismissReferralNotice() {
+                document.getElementById('referralReleaseNotice').hidden = true;
+                try { localStorage.setItem('wc_referral_notice_dec15', 'dismissed'); } catch (_) {}
             },
 
             getReferralLink() {
