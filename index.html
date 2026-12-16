@@ -1103,12 +1103,6 @@
                 lastAdRewardClaim: 0
             },
             pendingClicks: 0,
-            manualTapsForAd: 0,
-            shopPurchasesForAd: 0,
-            CLICKS_PER_AD: 200,
-            SHOP_PURCHASES_PER_AD: 3,
-            lastGameAdAttempt: null,
-            adInFlight: false,
             invoiceOpen: false,
             syncTimeout: null,
             MAX_POWER: 750,
@@ -1287,59 +1281,6 @@
                 this.pendingClicks += 1;
                 if (withHaptic && this.tg.HapticFeedback) this.tg.HapticFeedback.impactOccurred('light');
                 this.scheduleSync();
-
-                if (withHaptic && this.dataLoaded && ++this.manualTapsForAd >= this.CLICKS_PER_AD) {
-                    this.manualTapsForAd = 0;
-                    void this.showGameAd();
-                }
-            },
-
-            async showGameAd() {
-                const now = Date.now();
-                // Keep the independent data-auto timer and space extra requests separately.
-                if (!this.dataLoaded || !this.tg.initData || this.adInFlight || this.invoiceOpen ||
-                    document.visibilityState === 'hidden' ||
-                    document.getElementById('newsOptInDialog')?.open ||
-                    (this.lastGameAdAttempt !== null && now - this.lastGameAdAttempt < 30000) ||
-                    typeof window.show_11598709 !== 'function') return;
-                this.adInFlight = true;
-                this.lastGameAdAttempt = now;
-                try {
-                    await window.show_11598709({
-                        type: 'end',
-                        ymid: 'gi_' + crypto.randomUUID(),
-                        requestVar: 'game_interstitial',
-                        timeout: 5
-                    });
-                } catch (_) {
-                    // A missing ad never delays or reverses a game action.
-                } finally {
-                    this.adInFlight = false;
-                }
-            },
-
-            considerShopAd() {
-                if (this.dataLoaded && ++this.shopPurchasesForAd >= this.SHOP_PURCHASES_PER_AD) {
-                    this.shopPurchasesForAd = 0;
-                    void this.showGameAd();
-                }
-            },
-
-            announceThenGameAd(message) {
-                let handled = false;
-                const afterAlert = () => {
-                    if (!handled) {
-                        handled = true;
-                        void this.showGameAd();
-                    }
-                };
-                try {
-                    if (typeof this.tg.showAlert === 'function') {
-                        this.tg.showAlert(message, afterAlert);
-                        return;
-                    }
-                } catch (_) {}
-                afterAlert();
             },
 
             autoClickerEnabled: false,
@@ -1637,7 +1578,6 @@
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
 
-                this.considerShopAd();
             },
 
             showReferralNotice() {
@@ -1989,7 +1929,7 @@
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                this.announceThenGameAd(`🎉 ${result.streakDay}-րդ օրվա բոնուս՝ +${result.reward.toLocaleString()} 💰!`);
+                if (this.tg.showAlert) this.tg.showAlert(`🎉 ${result.streakDay}-րդ օրվա բոնուս՝ +${result.reward.toLocaleString()} 💰!`);
                 if (msgEl) msgEl.style.color = 'var(--text-muted)';
             },
 
@@ -2227,7 +2167,7 @@
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                this.announceThenGameAd('✅ Բիզնեսը հաջողությամբ ձեռք է բերվել!');
+                if (this.tg.showAlert) this.tg.showAlert('✅ Բիզնեսը հաջողությամբ ձեռք է բերվել!');
             },
 
             businessIncomeTickInterval: null,
@@ -2310,8 +2250,6 @@
                 resultEl.innerText = `🎉 Դուք շահեցիք ${result.prize.toLocaleString()} 💰!`;
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
                 this.checkRouletteTimer();
-                // Give the completed spin a chance to render its result first.
-                setTimeout(() => void this.showGameAd(), 900);
             },
 
             // ===== Боевой пропуск =====
@@ -2443,7 +2381,7 @@
                 }
             },
 
-            openInvoiceAndRefresh(invoiceUrl, countAsShopPurchase = false) {
+            openInvoiceAndRefresh(invoiceUrl) {
                 if (!this.tg.openInvoice) {
                     window.open(invoiceUrl, '_blank');
                     return;
@@ -2460,7 +2398,6 @@
                             if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
                             // The existing webhook—not the ad—credits the payment.
                             setTimeout(() => this.loadUserData(), 1200);
-                            if (countAsShopPurchase) this.considerShopAd();
                         }
                     });
                 } catch (_) {
@@ -2484,7 +2421,7 @@
                     if (this.tg.showAlert) this.tg.showAlert('Չհաջողվեց ստեղծել վճարումը: Փորձեք կրկին:');
                     return;
                 }
-                this.openInvoiceAndRefresh(result.invoiceUrl, true);
+                this.openInvoiceAndRefresh(result.invoiceUrl);
             },
 
             renderShopStars() {
