@@ -133,3 +133,26 @@ test('manual entry still works and the frontend shares the correct Mini App link
   assert.equal(new URL(shared[0]).searchParams.get('url'),'https://t.me/Wrestler_clicker_bot/app?startapp=ref_51');
   assert.equal(clipboard[0],'https://t.me/Wrestler_clicker_bot/app?startapp=ref_51');
 });
+
+test('diamond spending and season rewards are independent of money and referrals',async()=>{
+ const {run,users}=setup();
+ await run(launch(51));
+ await run(launch(61,'ref_51'));
+ const u=users.get(61);
+ Object.assign(u,{diamonds:600,diamond_debt:0,bp_points:363});
+ const before=[u.balance,u.total_earned,u.click_power];
+ const buy=(itemId,opts={})=>run(launch(61),'diamondItem',{itemId,season:u.bp_season,...opts});
+ assert.equal((await buy('pass',{season:-1})).ok,false);
+ assert.equal((await buy('pass',{price:0})).user.diamonds,100);
+ assert.equal((await buy('pass')).ok,false);
+ assert.equal((await buy('spark')).user.diamonds,70);
+ assert.equal((await buy('spark')).ok,false);
+ assert.equal((await buy('spark',{equip:false})).user.diamonds,70);
+ assert.equal((await buy('strike')).user.diamonds,0);
+ assert.equal((await buy('belt')).ok,false);
+ const claim=()=>run(launch(61),'claimBattlePassReward',{level:1,track:'premium'});
+ assert.equal((await claim()).user.diamonds,2);
+ assert.equal((await claim()).ok,false);
+ assert.deepEqual([u.balance,u.total_earned,u.click_power],before);
+ assert.equal((await run(launch(51),'referralsList')).availableRefBonus,10000+Math.floor(before[1]*0.1));
+});

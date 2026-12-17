@@ -1,6 +1,5 @@
 const crypto = require('crypto');
-const { PREMIUM_PASS_PRICE_STARS, COIN_PACKAGES, QUICK_COIN_PACKAGES } = require('./battlepass-config');
-
+const { packs } = require('../lib/diamonds');
 const BOT_TOKEN = process.env.BOT_TOKEN;
 
 // Та же проверка подлинности, что и в остальных эндпоинтах — сервер не доверяет
@@ -52,18 +51,16 @@ module.exports = async function handler(req, res) {
     return res.status(401).json({ ok: false, error: 'Invalid Telegram signature' });
   }
 
-  let title, description, payload, amountStars;
-
-  if (type === 'premium_pass') {
-    title = '🎖 Պրեմիում անցագիր';
-    description = 'Բացում է Մարտական անցագրի պրեմիում գիծը այս սեզոնի բոլոր մակարդակների համար';
-    payload = JSON.stringify({ t: 'pass', u: tgUser.id });
-    amountStars = PREMIUM_PASS_PRICE_STARS;
-  } else if (type === 'coins') {
-    return res.status(409).json({ok:false,error:'Coin sales paused'});
-  } else {
-    return res.status(400).json({ ok: false, error: 'Unknown type' });
-  }
+  const pack=packs.find(x=>x.id===packageId);
+  if(type!=='diamonds' || !pack) return res.status(400).json({ok:false,error:'Invalid package'});
+  const {createClient}=require('@supabase/supabase-js');
+  const db=createClient(process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co',process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const {data,error}=await db.from('users').select('telegram_id').eq('telegram_id',tgUser.id).maybeSingle();
+  if(error || !data) return res.status(409).json({ok:false,error:'Open game first'});
+  const amountStars=pack.stars;
+  const title='💎 '+pack.amount+' ադամանդ';
+  const description='Միայն խաղի խանութի համար։ Չի փոխանակվում դրամի կամ մետաղադրամների հետ։';
+  const payload=JSON.stringify({t:'diamonds',u:tgUser.id,p:pack.id,n:crypto.randomUUID()});
 
   try {
     const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`, {

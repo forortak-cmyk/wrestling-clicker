@@ -1,3 +1,4 @@
+const {orderPack}=require('../lib/diamonds');
 const { getNewsChannel } = require('../lib/news-channel');
 
 module.exports = async function handler(req, res) {
@@ -18,13 +19,18 @@ module.exports = async function handler(req, res) {
   const update = req.body;
   const message = update.message;
 
-  // Refuse stale coin invoices before charging. Already paid orders are reconciled below.
+  if(message?.text==='/paysupport') {
+    await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chat_id:message.chat.id,text:'Վճարման հարցերով գրեք wrestlingclicker@gmail.com հասցեին։ Նշեք գործարքի համարը և օրը։ Մի ուղարկեք քարտի տվյալներ։'})
+    });
+    return res.status(200).send('OK');
+  }
   if (update.pre_checkout_query) {
     const pcq = update.pre_checkout_query;
     let order;
     try { order = JSON.parse(pcq.invoice_payload); } catch {}
-    const allowed = order?.t === 'pass' && Number(order.u) === pcq.from?.id &&
-      pcq.currency === 'XTR' && pcq.total_amount === require('./battlepass-config').PREMIUM_PASS_PRICE_STARS;
+    const allowed = !!orderPack(order,pcq.from?.id,pcq.total_amount,pcq.currency);
     try {
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerPreCheckoutQuery`, {
         method: 'POST',
@@ -39,19 +45,23 @@ module.exports = async function handler(req, res) {
 
   // Confirm real Telegram Stars transactions with the Bot API before minting coins.
   // The charge ID is unique and is recorded atomically, so webhook retries are safe.
-  if (message && message.successful_payment) {
-    const sp = message.successful_payment;
+  if (message && (message.successful_payment || message.refunded_payment)) {
+    const refund=!!message.refunded_payment;
+    const sp = message.refunded_payment || message.successful_payment;
     const chatId = message.chat.id;
     let payload;
     try { payload = JSON.parse(sp.invoice_payload); } catch { return res.status(200).send('Ignored'); }
-    const payerId = message.from && message.from.id;
+    if(!payload) return res.status(200).send('Ignored');
+    const payerId = refund ? payload.u : message.from?.id;
+    const diamondPack=orderPack(payload,payerId,sp.total_amount,sp.currency);
+    if(refund && !diamondPack) return res.status(200).send('Legacy refund');
     const { COIN_PACKAGES, QUICK_COIN_PACKAGES, PREMIUM_PASS_PRICE_STARS } = require('./battlepass-config');
     const pack = payload.t === 'coins'
       ? [...COIN_PACKAGES, ...QUICK_COIN_PACKAGES].find(p => p.id === payload.p)
       : null;
-    const expectedStars = payload.t === 'pass' ? PREMIUM_PASS_PRICE_STARS : pack && pack.stars;
+    const expectedStars = diamondPack ? diamondPack.stars : payload.t === 'pass' ? PREMIUM_PASS_PRICE_STARS : pack && pack.stars;
     if (!payerId || Number(payload.u) !== Number(payerId) ||
-        !['pass','coins'].includes(payload.t) ||
+        (!diamondPack && !['pass','coins'].includes(payload.t)) ||
         !Number.isInteger(expectedStars) || sp.currency !== 'XTR' ||
         Number(sp.total_amount) !== expectedStars ||
         typeof sp.telegram_payment_charge_id !== 'string') {
@@ -64,25 +74,41 @@ module.exports = async function handler(req, res) {
 
     try {
       // This is a trusted server-to-server response, unlike the incoming webhook body.
-      const url = `https://api.telegram.org/bot${BOT_TOKEN}/getStarTransactions?limit=100`;
-      const tgRes = await fetch(url, { signal: AbortSignal.timeout(9000) });
-      const tg = await tgRes.json();
-      if (!tg.ok || !Array.isArray(tg.result && tg.result.transactions)) {
-        return res.status(503).send('Telegram payment verification pending');
+      let match;
+      const signal=AbortSignal.timeout(8500);
+      for(let offset=0;offset<10000 && !match;offset+=100){
+        const url='https://api.telegram.org/bot'+BOT_TOKEN+'/getStarTransactions?limit=100&offset='+offset;
+        const tg=await (await fetch(url,{signal})).json();
+        const rows=tg.result?.transactions;
+        if(!tg.ok || !Array.isArray(rows)) return res.status(503).send('Pending');
+        match=rows.find(tx=>{
+          const peer=refund ? tx.receiver : tx.source;
+          return tx.id===sp.telegram_payment_charge_id && Math.abs(tx.amount)===expectedStars &&
+            peer?.type==='user' && Number(peer.user?.id)===Number(payerId) &&
+            (refund ? !tx.source : peer.transaction_type==='invoice_payment' &&
+              peer.invoice_payload===sp.invoice_payload && !tx.receiver);
+        });
+        if(rows.length<100) break;
       }
-      const match = tg.result.transactions.find(tx =>
-        tx.id === sp.telegram_payment_charge_id &&
-        tx.amount === expectedStars &&
-        tx.source && tx.source.type === 'user' &&
-        tx.source.transaction_type === 'invoice_payment' &&
-        Number(tx.source.user && tx.source.user.id) === Number(payerId) &&
-        tx.source.invoice_payload === sp.invoice_payload &&
-        !tx.receiver
-      );
       if (!match) return res.status(503).send('Payment not verified yet');
 
       const { createClient } = require('@supabase/supabase-js');
       const db = createClient(SUPABASE_URL, SERVICE_KEY);
+      if(diamondPack) {
+        const {data:changed,error:creditError}=await db.rpc('record_diamond_payment',{
+          p_charge:sp.telegram_payment_charge_id,p_user:payerId,p_stars:expectedStars,p_refund:refund
+        });
+        if(creditError) return res.status(503).send('Credit pending');
+        if(changed) {
+          try {
+            await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage',{
+              method:'POST',headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({chat_id:payerId,text:(refund?'Վերադարձ · −':'Գնում · +')+diamondPack.amount+' 💎'})
+            });
+          } catch {}
+        }
+        return res.status(200).send('OK');
+      }
       const { data, error } = await db.rpc('secure_credit_stars_payment', {
         p_charge_id: sp.telegram_payment_charge_id,
         p_user_id: payerId,

@@ -730,12 +730,43 @@
         #training [hidden],#freeReward[hidden]{display:none!important}
         #freeReward {width:100%;margin-top:10px}
         #coinBtn {touch-action:manipulation}
-        </style>
+
+        .gemLink,#gems button{color:#d6f6ff;border:1px solid #47738e;background:#162f46;font-family:inherit;padding:10px;border-radius:12px;cursor:pointer}
+        .gemLink{font-weight:800;font-size:13px}
+        .header .gemLink{position:absolute;right:12px;top:7px;padding:7px 10px}
+        .header .user-name{max-width:58%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+        #gems{margin:auto;width:min(94vw,445px);max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;padding:0 15px 18px;color:#edf7ff;border:1px solid #42718d;border-radius:22px;background:radial-gradient(ellipse at top right,#184568,transparent 42%),#0b1725}
+        #gems::backdrop{background:#04080dc9}
+        #gems header,#gems .gemRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+        #gems header{position:sticky;top:0;background:#0d1e30;z-index:1;padding:12px 15px;margin:0 -15px}
+        #gems h3{font-size:16px;margin:16px 0 8px;color:#a1e4ff}
+        #gems p,#gems small{display:block;color:#bcd0e5;line-height:1.5;font-size:12px;margin:6px 0;overflow-wrap:anywhere}
+        #gems .gemRow{padding:10px 0;border-bottom:1px solid #294257;font-size:13px;line-height:1.45}
+        #gems button{font-size:13px;font-weight:700;min-height:40px;flex-shrink:0}
+        #gems button:disabled{opacity:.6}
+        #gems #packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        #gems #packs button{background:linear-gradient(135deg,#173951,#11243a);padding:13px 6px}
+        #packs b{display:block;color:#ffda84;margin-top:5px}
+        #gems #gemNote{color:#ffda84;position:sticky;top:63px;background:#0d1e30;z-index:1} #gems #gemNote:not(:empty){padding:8px}
+        #gems a{color:#93dfff}
+        .wear-spark #username:before{content:'✨ '}
+        .wear-frame #profile-view .list-container{border:2px solid #7ccfff;padding:8px;border-radius:22px;box-shadow:0 0 18px #6dbbff50}
+        .wear-arena #main-view .clicker-wrapper{background:radial-gradient(ellipse at 50% 40%,#235986,#151234 62%,#080c21);border-color:#7074db}
+        .wear-belt #coinBtn:before{position:absolute;content:'★  WC  ★';bottom:4%;left:20%;width:60%;text-align:center;border:3px double #ffe884;background:linear-gradient(#fff39a,#d58a18);border-radius:35%;color:#572601;z-index:3;font-weight:900;letter-spacing:2px;padding:4px 0;pointer-events:none}
+        .wear-strike #coinBtn.impact:after{z-index:4;content:'⚡';font-size:60px;text-align:center;animation:shock .15s ease-out;background:#85eaff50}
+        @keyframes shock{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(1.2)}}
+        #maskedHero,.wear-hero #characterImg{display:none}
+        .wear-hero #maskedHero{display:block;width:100%;height:100%;position:relative;z-index:1;pointer-events:none}
+        .wear-vip #username:after,.wear-vip #profileName:after{content:'  👑 VIP';color:#ffd763}
+        .wear-vip #levelBadge{background:#50310d;box-shadow:0 0 18px #ffbd4188}
+        .wear-pass #levelBadge:before{content:'🎖 '}
+    </style>
 </head>
 <body>
 
     <!-- Header -->
     <div class="header">
+        <button type="button" class="gemLink" onclick="app.openGems()">💎 <span id="gemBalance">…</span> ＋</button>
         <div class="user-name" id="username">Միացում...</div>
         <div class="balance-box"><span id="score">0</span> 💰</div>
     </div>
@@ -745,6 +776,7 @@
 
         <!-- 1. Shop -->
         <div id="shop-view" class="view">
+            <button type="button" class="gemLink" style="margin:0 0 15px" onclick="app.openGems()">💎 Ադամանդների խանութ →</button>
             <h2 style="margin-bottom: 4px; font-size: 18px;">🛒 Բարելավումների խանութ</h2>
             <p style="margin-bottom: 15px; font-size: 12px; color: var(--accent-red);">Առավելագույն ուժը՝ մինչև 750 միավոր մեկ սեղմման համար</p>
 
@@ -867,6 +899,18 @@
                     <button class="action-btn" id="challenge" type="button" onclick="app.challengeFriend()" hidden>Մարտահրավեր նետել ընկերոջը</button>
                 </div>
                 <div class="coin" id="coinBtn">
+                    <svg id="maskedHero" viewBox="0 0 200 200" role="img" aria-label="Կապույտ մարտիկ">
+                      <defs><linearGradient id="blueMask" x2="1" y2="1"><stop stop-color="#49daff"/><stop offset=".46" stop-color="#1867d3"/><stop offset="1" stop-color="#15235d"/></linearGradient></defs>
+                      <g stroke="#111a35" stroke-width="5" stroke-linejoin="round">
+                      <path fill="#ef995a" d="M26 159Q17 123 54 108L83 97H117L146 108Q183 123 174 159L146 175H54Z"/>
+                      <path fill="url(#blueMask)" d="M46 168L60 107L75 103Q100 168 125 103L140 107L154 168Q100 206 46 168Z"/>
+                      <path fill="url(#blueMask)" d="M54 55Q53 10 100 10Q147 10 146 55L139 94Q100 140 61 94Z"/>
+                      <path fill="#ffda64" stroke="none" d="M72 22L100 37L128 22L100 67Z"/>
+                      <path fill="white" d="M62 54L92 65Q77 87 62 54ZM138 54L108 65Q123 87 138 54Z"/>
+                      <path fill="#ffb878" d="M81 94Q100 80 119 94Q100 116 81 94Z"/>
+                      <path fill="#ffb878" d="M22 125L42 115L63 132L56 157L27 159L16 142ZM178 125L158 115L137 132L144 157L173 159L184 142Z"/>
+                      <path stroke="#fff2a1" stroke-width="4" d="M30 137L36 145M43 131L49 139M170 137L164 145M157 131L151 139"/>
+                      </g></svg>
                     <img id="characterImg" src="stage1-childhood.png" alt="character">
                 </div>
                 <span class="coin-sub" id="powerLabel">+1 մեկ սեղմման համար</span>
@@ -959,6 +1003,7 @@
 
         <!-- 5. Profile View -->
         <div id="profile-view" class="view">
+            <button type="button" class="gemLink" style="margin:0 0 15px" onclick="app.openGems()">💎 <span id="profileGems">0</span> · Իմ հավաքածուն</button>
             <h2 style="font-size: 18px; margin-bottom: 15px; color: #fff;">👤 Հաշվի կարգավիճակ</h2>
             <div class="list-container">
                 <div class="card-item"><div class="card-info"><h3>Խաղացողի անունը</h3><p id="profileName">Բեռնվում է...</p></div></div>
@@ -996,7 +1041,7 @@
             <div id="bpPremiumBanner" class="ref-banner" style="text-align:center; padding:14px; margin-bottom:12px; border-color:var(--accent-primary);">
                 <p id="bpPremiumStatus" style="font-size:13px; margin-bottom:8px;">Պրեմիում գիծը կողպված է</p>
                 <button class="action-btn success-btn" id="bpBuyPremiumBtn" style="width:100%; margin:0; padding:10px;" onclick="app.buyPremiumPass()">
-                    🎖 Ակտիվացնել Պրեմիում ⭐ <span id="bpPremiumPriceLabel">450</span>
+                    🎖 Ակտիվացնել Պրեմիում 💎 <span id="bpPremiumPriceLabel">500</span>
                 </button>
             </div>
 
@@ -1039,15 +1084,19 @@
         </div>
         <p id="newsOptInStatus" role="status"></p>
     </dialog>
-    <!-- Quick Donate Modal -->
-    <div class="quick-donate-overlay" id="quickDonateOverlay">
-        <div class="quick-donate-panel">
-            <h3>💎 Արագ լիցքավորում</h3>
-            <p class="sub">Ընտրիր փաթեթը</p>
-            <div class="quick-donate-grid" id="quickDonateGrid">Բեռնվում է...</div>
-            <button class="quick-donate-close" onclick="app.closeQuickDonate()">Փակել</button>
-        </div>
-    </div>
+    <dialog id="gems" aria-labelledby="gemTitle">
+      <header><strong id="gemTitle">💎 <span id="walletGems">0</span></strong>
+        <button onclick="app.refreshGems()" aria-label="Թարմացնել">↻</button>
+        <button onclick="this.closest('dialog').close()">Փակել</button></header>
+      <p>Ադամանդները միայն խաղի խանութի համար են։ Դրանք հնարավոր չէ կանխիկացնել կամ փոխանակել մետաղադրամների հետ։ Գնումները չեն ավելացնում վաստակը։</p>
+      <p id="gemNote" role="status"></p>
+      <h3>Հավաքածու</h3>
+      <div id="gemItems"></div>
+      <h3 id="packTitle">Լիցքավորել Telegram Stars-ով</h3>
+      <div id="packs"></div>
+      <p>Նոր խաղացողին՝ 100 💎 մեկ անգամ։ Հետվճարի դեպքում գնված ադամանդները հանվում են հաշվից։ Պակասը ծածկվում է հաջորդ համալրումներից։</p>
+      <p>Վճարման հարցեր · /paysupport · <a href="mailto:wrestlingclicker@gmail.com">wrestlingclicker@gmail.com</a></p>
+    </dialog>
 
     <script>
         const API_URL = '/api/game';
@@ -1221,7 +1270,11 @@
                 this.state.businesses = Array.isArray(user.businesses) ? user.businesses : [];
                 this.state.lastBusinessCollect = Number(user.last_business_collect) || Date.now();
                 this.state.bpPoints = user.bp_points || 0;
-                this.state.bpPremium = !!user.bp_premium;
+                this.state.bpPremium = !!user.bp_premium || (user.diamond_pass_season!=null && user.diamond_pass_season===user.bp_season);
+                this.wallet = {balance:user.diamonds||0, debt:user.diamond_debt||0, owned:user.diamond_items||[],
+                    active:user.diamond_equipped||[], vip:user.diamond_vip_until||0, season:user.bp_season,
+                    receipts:user.diamond_receipt_count||0};
+                this.paintWallet();
                 this.state.bpClaimedFree = Array.isArray(user.bp_claimed_free) ? user.bp_claimed_free : [];
                 this.state.bpClaimedPremium = Array.isArray(user.bp_claimed_premium) ? user.bp_claimed_premium : [];
 
@@ -1769,15 +1822,14 @@
                     this.state.bpLevels = result.battlePass.levels || [];
                     this.renderBattlePassBanner();
                     this.state.bpMaxLevel = result.battlePass.maxLevel || 100;
-                    this.state.bpPremiumPriceStars = result.battlePass.premiumPriceStars || 450;
+                    this.state.bpPremiumPrice = result.battlePass.premiumDiamonds || 500;
                     this.state.bpSeasonEndsAt = result.battlePass.seasonEndsAt || 0;
                     this.renderBattlePassBanner();
                     this.startBattlePassSeasonTimer();
                 }
                 if (result.shop) {
-                    this.state.coinPackages = result.shop.coinPackages || [];
-                    this.state.quickPackages = result.shop.quickPackages || [];
-                    this.renderShopStars();
+                    this.catalog = result.shop;
+                    this.paintWallet(true);
                 }
 
                 document.getElementById('manualRefBlock').style.display =
@@ -2432,12 +2484,12 @@
                 const premiumStatusEl = document.getElementById('bpPremiumStatus');
                 const premiumBtnEl = document.getElementById('bpBuyPremiumBtn');
                 const premiumPriceEl = document.getElementById('bpPremiumPriceLabel');
-                if (premiumPriceEl) premiumPriceEl.innerText = this.state.bpPremiumPriceStars || 450;
+                if (premiumPriceEl) premiumPriceEl.innerText = this.state.bpPremiumPrice || 500;
                 if (isPremium) {
                     if (premiumStatusEl) premiumStatusEl.innerText = '🎖 Պրեմիում գիծը ակտիվ է այս սեզոնում';
                     if (premiumBtnEl) premiumBtnEl.style.display = 'none';
                 } else {
-                    if (premiumStatusEl) premiumStatusEl.innerText = 'Բացեք պրեմիում գիծը՝ ստանալու համար ավելի մեծ մրցանակներ';
+                    if (premiumStatusEl) premiumStatusEl.innerText = 'Մինչև սեզոնի ավարտը՝ հատուկ նշան և մինչև 280 💎՝ բոլոր մակարդակներն անցնելու դեպքում։';
                     if (premiumBtnEl) premiumBtnEl.style.display = 'block';
                 }
 
@@ -2452,7 +2504,7 @@
                     else if (locked) { btnLabel = '🔒'; btnDisabled = true; }
                     else { btnLabel = 'Ստանալ'; btnDisabled = false; btnClass = 'success-btn'; }
 
-                    const rewardText = `${reward.coins.toLocaleString()} 💰` + (reward.clickPower ? ` +${reward.clickPower}⚡` : '');
+                    const rewardText = reward.diamonds ? reward.diamonds+" 💎" : `${reward.coins.toLocaleString()} 💰` + (reward.clickPower ? ` +${reward.clickPower}⚡` : '');
 
                     return `
                         <div style="flex:1; background:${track === 'premium' ? 'rgba(214,40,57,0.14)' : 'var(--bg-header-2)'}; border-radius:8px; padding:8px; text-align:center;">
@@ -2485,7 +2537,7 @@
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(`🎉 +${result.reward.coins.toLocaleString()} 💰 ստացվեց!`);
+                if (this.tg.showAlert) this.tg.showAlert(result.reward.diamonds ? "🎉 +"+result.reward.diamonds+" 💎" : `🎉 +${result.reward.coins.toLocaleString()} 💰 ստացվեց!`);
             },
 
             // ===== Telegram Stars — Premium Pass և մետաղադրամների փաթեթներ =====
@@ -2504,82 +2556,129 @@
                 }
             },
 
-            openInvoiceAndRefresh(invoiceUrl) {
-                if (!this.tg.openInvoice) {
-                    window.open(invoiceUrl, '_blank');
-                    return;
+            paintWallet(force=false) {
+                const w=this.wallet;
+                const vip=w.vip>Date.now();
+                const stamp=JSON.stringify([w,vip,this.state.bpPremium]);
+                if(!force && this.walletStamp===stamp) return;
+                this.walletStamp=stamp;
+                const el=id=>document.getElementById(id);
+                for(const id of ['gemBalance','profileGems','walletGems']) el(id).textContent=w.balance.toLocaleString();
+                for(const key of ['spark','strike','belt','frame','arena','hero','vip','pass']) {
+                    const on=key==='vip'?vip:key==='pass'?this.state.bpPremium:w.active.includes(key);
+                    document.body.classList.toggle('wear-'+key,on);
                 }
-                if (this.invoiceOpen) return;
-                this.invoiceOpen = true;
-                let finished = false;
+                clearTimeout(this.vipTimer);
+                if(vip) this.vipTimer=setTimeout(()=>this.paintWallet(true),Math.min(86400000,w.vip-Date.now()+50));
+                if(!this.catalog?.items) return;
+                el('gemItems').innerHTML=this.catalog.items.map(item=>{
+                    const owned=w.owned.includes(item.id);
+                    const timed=item.id==='vip'?vip:item.id==='pass'?this.state.bpPremium:false;
+                    const label=timed?'Ակտիվ է':owned?(w.active.includes(item.id)?'Հանել':'Կիրառել'):item.price+' 💎';
+                    const detail=this.itemDetail(item.id);
+                    return '<div class="gemRow"><div>'+item.icon+' '+escapeHtml(item.title)+
+                        (detail?'<small>'+escapeHtml(detail)+'</small>':'')+'</div><button '+(timed?'disabled':'')+
+                        ' data-id="'+item.id+'">'+label+'</button></div>';
+                }).join('');
+                el('gemItems').onclick=e=>{if(e.target.dataset.id)this.shopAction(e.target.dataset.id)};
+                el('packs').innerHTML=this.catalog.packs.map(pack=>'<button data-pack="'+pack.id+'">'+pack.amount+' 💎<b>'+pack.stars+' ⭐</b></button>').join('');
+                el('packs').onclick=e=>{const btn=e.target.closest('button');if(btn)this.buyPack(btn.dataset.pack)};
+            },
+
+            itemDetail(id) {
+                if(id==='vip') return 'Թագ և լուսարձակող նշան · '+(this.wallet.vip>Date.now()?
+                    new Date(this.wallet.vip).toLocaleString('hy-AM')+'-ին ավարտվում է':'30 օր, առանց ավտոմատ երկարացման');
+                if(id==='pass') return 'Հատուկ նշան և մինչև 280 💎՝ մակարդակների համար։ Մինչև '+new Date(this.state.bpSeasonEndsAt).toLocaleString('hy-AM');
+                return '';
+            },
+
+            gemNote(text) {
+                document.getElementById('gemNote').textContent=text;
+            },
+
+            openGems() {
+                if(!this.catalog?.items) return this.referralNotice('Սպասեք, մինչև խաղը բեռնվի։');
+                this.paintWallet(true);
+                this.gemNote(this.wallet.debt?'Վերադարձից մնացած պակաս՝ '+this.wallet.debt+' 💎':'');
+                const dialog=document.getElementById('gems');
+                if(!dialog.open) dialog.showModal();
+                dialog.scrollTop=0;
+            },
+
+            async refreshGems() {
+                const r=await this.callApi('load');
+                if(!r.ok){this.gemNote('Կապի խնդիր։ Կրկին փորձիր։');return;}
+                this.applyUserState(r.user);
+                this.gemNote('Հաշվեկշիռը թարմացվել է։');
+            },
+
+            buyPremiumPass() { return this.shopAction('pass'); },
+
+            async shopAction(id) {
+                if(this.storeBusy || !this.catalog?.items) return;
+                const item=this.catalog.items.find(i=>i.id===id);
+                if(!item) return;
+                const owned=this.wallet.owned.includes(id);
+                const payload={itemId:id,season:this.wallet.season};
+                if(owned) payload.equip=!this.wallet.active.includes(id);
+                else {
+                    if(this.wallet.balance<item.price) {
+                        this.openGems();
+                        this.referralNotice('Պակասում է '+(item.price-this.wallet.balance)+' 💎։ Ընտրեք փաթեթը ներքևում։');
+                        document.getElementById('packTitle').scrollIntoView({block:'center'});
+                        return;
+                    }
+                    const question=item.title+' · '+item.price+' 💎\n'+this.itemDetail(id)+'\nԳնե՞լ։ Կմնա '+(this.wallet.balance-item.price)+' 💎';
+                    this.storeBusy=true;
+                    let approved=false;
+                    try {
+                        approved=typeof this.tg.showConfirm==='function'
+                          ? await new Promise(resolve=>this.tg.showConfirm(question,resolve))
+                          : window.confirm(question);
+                    } catch { approved=window.confirm(question); }
+                    finally { this.storeBusy=false; }
+                    if(!approved)return;
+                }
+                this.storeBusy=true;
                 try {
-                    this.tg.openInvoice(invoiceUrl, (status) => {
-                        if (finished) return;
-                        finished = true;
-                        this.invoiceOpen = false;
-                        if (status === 'paid') {
-                            if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                            // The existing webhook—not the ad—credits the payment.
-                            setTimeout(() => this.loadUserData(), 1200);
+                    const r=await this.callApi('diamondItem',payload);
+                    if(r.user)this.applyUserState(r.user);
+                    if(!r.ok) {
+                        await this.refreshGems();
+                        this.referralNotice('Ստուգեք հաշվեկշիռն ու հավաքածուն։ Անհրաժեշտության դեպքում նորից բացեք խաղը։');
+                    } else if(document.getElementById('gems').open){
+                        this.referralNotice(owned?'Հավաքածուն թարմացվեց։':'Գնումը հաջողվեց։');
+                    }
+                } finally {this.storeBusy=false;}
+            },
+
+            async buyPack(packageId) {
+                if(this.invoiceOpen || this.storeBusy) return;
+                const before=this.wallet.receipts;
+                this.invoiceOpen=true;
+                this.gemNote('Բացվում է Telegram Stars-ը…');
+                try {
+                    const r=await this.requestInvoice('diamonds',packageId);
+                    if(!r.ok || !r.invoiceUrl || !this.tg.openInvoice) throw Error('invoice');
+                    this.tg.openInvoice(r.invoiceUrl,async status=>{
+                        this.invoiceOpen=false;
+                        if(!['paid','pending'].includes(status)) {
+                            this.gemNote(status==='cancelled'?'Գնումը չեղարկված է։':'Վճարումը չի կատարվել։');return;
                         }
+                        for(const ms of [700,1500,3000,6000]){
+                            this.gemNote('Սպասում ենք վճարման հաստատմանը…');
+                            await new Promise(resolve=>setTimeout(resolve,ms));
+                            await this.refreshGems();
+                            if(this.wallet.receipts>before)return;
+                        }
+                        this.gemNote('Հաստատումը դեռ չի ստացվել։ Թարմացրեք ↻ կամ գրեք /paysupport։');
                     });
-                } catch (_) {
-                    if (!finished) this.invoiceOpen = false;
+                } catch {
+                    this.invoiceOpen=false;
+                    this.gemNote('Չհաջողվեց բացել վճարումը։ Փորձեք Telegram-ի վերջին տարբերակով։');
                 }
-            },
-
-            async buyPremiumPass() {
-                const result = await this.requestInvoice('premium_pass');
-                if (!result.ok || !result.invoiceUrl) {
-                    if (this.tg.showAlert) this.tg.showAlert('Չհաջողվեց ստեղծել վճարումը: Փորձեք կրկին:');
-                    return;
-                }
-                this.openInvoiceAndRefresh(result.invoiceUrl);
-            },
-
-            async buyCoinPackage(packageId) {
-                this.closeQuickDonate();
-                const result = await this.requestInvoice('coins', packageId);
-                if (!result.ok || !result.invoiceUrl) {
-                    if (this.tg.showAlert) this.tg.showAlert('Չհաջողվեց ստեղծել վճարումը: Փորձեք կրկին:');
-                    return;
-                }
-                this.openInvoiceAndRefresh(result.invoiceUrl);
-            },
-
-            renderShopStars() {
-                const listEl = document.getElementById('coinPackagesList');
-                if (!listEl || !this.state.coinPackages) return;
-
-                listEl.innerHTML = this.state.coinPackages.map(pack => `
-                    <div class="card-item">
-                        <div class="card-info">
-                            <h3>${pack.label}</h3>
-                            <p>${pack.coins.toLocaleString()} 💰</p>
-                        </div>
-                        <button class="action-btn success-btn" onclick="app.buyCoinPackage('${pack.id}')">⭐ ${pack.stars}</button>
-                    </div>
-                `).join('');
-            },
-
-            // ===== Небольшая ненавязчивая кнопка доната на главном экране =====
-
-            openQuickDonate() {
-                const gridEl = document.getElementById('quickDonateGrid');
-                if (gridEl && this.state.quickPackages) {
-                    gridEl.innerHTML = this.state.quickPackages.map(pack => `
-                        <div class="quick-donate-item" onclick="app.buyCoinPackage('${pack.id}')">
-                            <div class="stars">⭐ ${pack.stars}</div>
-                            <div class="coins">${pack.coins.toLocaleString()} 💰</div>
-                        </div>
-                    `).join('');
-                }
-                document.getElementById('quickDonateOverlay').classList.add('active');
-            },
-
-            closeQuickDonate() {
-                document.getElementById('quickDonateOverlay').classList.remove('active');
             }
+
         };
 
         // Скрипт стоит в конце body — DOM уже готов к этому моменту,

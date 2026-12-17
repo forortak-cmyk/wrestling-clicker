@@ -1,3 +1,4 @@
+const gems = require('../lib/diamonds');
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 // Reuse connection configuration across warm serverless invocations.
@@ -223,7 +224,19 @@ module.exports = async function handler(req, res) {
       user = seasonReset;
     }
 
+    const diamondPass = user.diamond_pass_season === currentSeason && !user.bp_premium;
     switch (action) {
+      case 'diamondItem': {
+        const itemId = payload?.itemId;
+        if(itemId==='pass' && payload?.season !== currentSeason)
+          return res.status(409).json({ok:false,error:'Season ended',user});
+        const patch=gems.purchase(user,itemId,currentSeason,Date.now(),payload?.equip);
+        if (!patch) return res.status(400).json({ok:false,error:'Item unavailable',user});
+        const {data:updated,error:err}=await db.from('users').update(patch)
+          .eq('telegram_id',telegramId).eq('state_version',user.state_version).select().single();
+        if(err) throw err;
+        return res.status(200).json({ok:true,user:updated});
+      }
       // Optional telemetry is never used to grant coins or settle a payment.
       case 'session': {
         const {sessionId,event} = payload || {};
@@ -251,7 +264,7 @@ module.exports = async function handler(req, res) {
         const { seasonEndsAt } = getCurrentSeason(now);
         const bpLevels = [];
         for (let l = 1; l <= BP_MAX_LEVEL; l++) {
-          bpLevels.push({ level: l, free: rewardForLevel(l, 'free'), premium: rewardForLevel(l, 'premium') });
+          bpLevels.push({ level: l, free: rewardForLevel(l, 'free'), premium: user.bp_premium ? rewardForLevel(l, 'premium') : gems.passReward(l) });
         }
 
         return res.status(200).json({
@@ -261,12 +274,11 @@ module.exports = async function handler(req, res) {
           battlePass: {
             maxLevel: BP_MAX_LEVEL,
             seasonEndsAt,
-            premiumPriceStars: PREMIUM_PASS_PRICE_STARS,
+            premiumDiamonds: gems.items.find(item=>item.id==='pass').price,
             levels: bpLevels
           },
           shop: {
-            coinPackages: [],
-            quickPackages: []
+            packs:gems.packs, items:gems.items
           }
         });
       }
@@ -647,7 +659,7 @@ module.exports = async function handler(req, res) {
         if (level > currentLevel) {
           return res.status(400).json({ ok: false, error: 'Level not reached', user });
         }
-        if (track === 'premium' && !user.bp_premium) {
+        if (track === 'premium' && !user.bp_premium && !diamondPass) {
           return res.status(400).json({ ok: false, error: 'Premium pass not owned', user });
         }
 
@@ -657,6 +669,15 @@ module.exports = async function handler(req, res) {
           return res.status(400).json({ ok: false, error: 'Already claimed', user });
         }
 
+        if (track==='premium' && diamondPass) {
+          const reward=gems.passReward(level);
+          const net=user.diamonds-user.diamond_debt+reward.diamonds;
+          const {data:updated,error:err}=await db.from('users')
+            .update({diamonds:Math.max(0,net),diamond_debt:Math.max(0,-net),bp_claimed_premium:[...claimed,level]})
+            .eq('telegram_id',telegramId).eq('state_version',user.state_version).select().single();
+          if(err) throw err;
+          return res.status(200).json({ok:true,user:updated,reward,level,track});
+        }
         const reward = rewardForLevel(level, track);
         const newClickPower = Math.min(MAX_POWER, (user.click_power || 1) + (reward.clickPower || 0));
 
