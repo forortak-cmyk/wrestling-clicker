@@ -98,8 +98,7 @@ async function notifyAdminAboutWithdrawal(details) {
   const text =
     `🔔 Նոր հայտ գումարի հանման համար\n\n` +
     `👤 Խաղացող՝ ${details.username} (ID: ${details.telegramId})\n` +
-    `📛 Անուն Ազգանուն՝ ${details.fullName}\n` +
-    `💳 Քարտի համարը՝ ${details.cardNumber}\n` +
+    `Հայտ #${details.withdrawalId}\n` +
     `💰 Մետաղադրամներ՝ ${details.coins.toLocaleString('ru-RU')}\n` +
     `💵 Գումարը՝ ${details.amd.toLocaleString('ru-RU')} ֏`;
 
@@ -168,6 +167,8 @@ module.exports = async function handler(req, res) {
       const { data: created, error: insertErr } = await db.from('users').insert([{
         telegram_id: telegramId,
         username: userName,
+        first_campaign: referrerId ? 'ref' :
+          (/^(?:tt|ig|snap|tg|club|yt|blog)[a-z0-9_-]{1,24}$/.test(launch.startParam || '') ? launch.startParam : 'direct'),
         balance: welcomeCoins,
         total_earned: welcomeCoins,
         click_power: 1,
@@ -223,6 +224,18 @@ module.exports = async function handler(req, res) {
     }
 
     switch (action) {
+      // Optional telemetry is never used to grant coins or settle a payment.
+      case 'session': {
+        const {sessionId,event} = payload || {};
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId) ||
+            !['open','train','win'].includes(event)) return res.status(400).json({ok:false});
+        const row = {telegram_id:telegramId,session_id:sessionId};
+        if (event !== 'open') row.trained = true;
+        if (event === 'win') row.won = true;
+        const {error} = await db.from('player_sessions').upsert(row,
+          {onConflict:'telegram_id,session_id',ignoreDuplicates:event==='open',defaultToNull:false});
+        return res.status(error ? 503 : 200).json({ok:!error});
+      }
       case 'load': {
         const { count } = await db.from('users')
           .select('*', { count: 'exact', head: true })
@@ -252,13 +265,16 @@ module.exports = async function handler(req, res) {
             levels: bpLevels
           },
           shop: {
-            coinPackages: COIN_PACKAGES,
-            quickPackages: QUICK_COIN_PACKAGES
+            coinPackages: [],
+            quickPackages: []
           }
         });
       }
 
       case 'sync': {
+        const id = typeof payload?.batchId === 'string' && /^[a-z0-9-]{16,48}$/i.test(payload.batchId) ? payload.batchId : null;
+        const recent = user.recent_sync_ids || [];
+        if (id && recent.includes(id)) return res.status(200).json({ok:true,user,duplicate:true});
         // Клиент присылает, сколько кликов сделал с прошлой синхронизации.
         // Сервер сам решает, сколько из них реалистичны по времени.
         const now = Date.now();
@@ -275,7 +291,8 @@ module.exports = async function handler(req, res) {
         const newBpPoints = (user.bp_points || 0) + validClicks * BP_POINTS_PER_CLICK;
 
         const { data: updated, error: upErr } = await db.from('users')
-          .update({ balance: newBalance, total_earned: newTotal, xp: newXp, last_sync: now, bp_points: newBpPoints })
+          .update({ balance: newBalance, total_earned: newTotal, xp: newXp, last_sync: now, bp_points: newBpPoints,
+            ...(id ? {recent_sync_ids:[id,...recent.slice(0,11)]} : {}) })
           .eq('telegram_id', telegramId).eq('state_version', user.state_version).select().single();
         if (upErr) throw upErr;
 
@@ -418,12 +435,12 @@ module.exports = async function handler(req, res) {
         const p = payload || {};
         const coins = Number(p.coins);
         const fullName = String(p.fullName || '').trim();
-        const cardNumber = String(p.cardNumber || '').replace(/\s+/g, '');
+        const cardLast4 = String(p.cardLast4 || p.cardNumber || '').replace(/\s+/g,'').slice(-4);
         const clicks = Number(p.clicks) || 0;
 
         if (!Number.isSafeInteger(coins) || coins < MIN_WITHDRAWAL_COINS ||
             coins > 100000000000000 || fullName.length < 2 || fullName.length > 120 ||
-            !/^\d{13,19}$/.test(cardNumber)) {
+            !/^\d{4}$/.test(cardLast4) || /\d/.test(fullName)) {
           return res.status(400).json({ ok: false, error: 'Invalid withdrawal details' });
         }
         // One database transaction locks the user, checks the pending queue,
@@ -433,7 +450,7 @@ module.exports = async function handler(req, res) {
           p_user_id: telegramId,
           p_coins: coins,
           p_full_name: fullName,
-          p_card_last4: cardNumber.slice(-4),
+          p_card_last4: cardLast4,
           p_username: userName,
           p_claimed_clicks: Math.max(0, Math.floor(clicks)),
           p_request_id: (typeof p.requestId === 'string' && /^[a-zA-Z0-9_-]{16,100}$/.test(p.requestId))
@@ -449,7 +466,7 @@ module.exports = async function handler(req, res) {
         }
         // The request is already safely persisted even if Telegram notification fails.
         await notifyAdminAboutWithdrawal({
-          username: userName, telegramId, fullName, cardNumber,
+          username: userName, telegramId, withdrawalId: withdrawal.withdrawal_id,
           coins, amd: withdrawal.amd
         });
         return res.status(200).json({

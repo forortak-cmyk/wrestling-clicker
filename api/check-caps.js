@@ -47,6 +47,9 @@ module.exports = async function handler(req, res) {
       const elapsed = now - lastCollect;
 
       if (elapsed >= MAX_OFFLINE_ACCRUAL_MS) {
+        const {data:pref,error:prefError} = await db.from('news_notification_preferences')
+          .select('enabled').eq('telegram_id',u.telegram_id).maybeSingle();
+        if (prefError || !pref?.enabled) continue;
         const text =
           `🔔 Ուշադրություն, Չեմպիո՛ն:\n\n` +
           `Քո բիզնեսների գանձարանը լիքն է՝ 3 ժամվա սահմանաչափին հասել ես 💰\n` +

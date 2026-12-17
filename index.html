@@ -7,7 +7,7 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="preconnect" href="https://libtl.com" crossorigin>
     <link rel="dns-prefetch" href="//libtl.com">
-    <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='4/0.1/30/5/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
+    <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='4/0.1/30/60/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -723,7 +723,14 @@
         @media(max-height:700px){.header{padding-top:8px;padding-bottom:9px}.arena-intro h1{font-size:28px}.coin{width:170px;height:170px}}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
-    </style>
+    #training {width:100%;text-align:center;font-size:13px;line-height:1.5;margin:4px 0 8px}
+        #trainingText {font-weight:bold;color:#ffda85}
+        #training progress {display:block;width:100%;height:7px;accent-color:#ffbd49;margin:6px 0}
+        #training button,#freeReward {margin:4px 0 0;padding:9px 12px;font-size:13px}
+        #training [hidden],#freeReward[hidden]{display:none!important}
+        #freeReward {width:100%;margin-top:10px}
+        #coinBtn {touch-action:manipulation}
+        </style>
 </head>
 <body>
 
@@ -755,8 +762,7 @@
             <h3 style="font-size: 13px; color: var(--text-muted); margin: 15px 0 8px;">Բոլոր մարզադահլիճները՝</h3>
             <div class="list-container" id="shopTiersList"></div>
 
-            <h3 style="font-size: 13px; color: var(--text-muted); margin: 20px 0 8px;">💎 Գնել մետաղադրամներ ⭐-ով</h3>
-            <div class="list-container" id="coinPackagesList">Բեռնվում է...</div>
+
         </div>
 
         <!-- 2. Referrals -->
@@ -834,7 +840,7 @@
             <div class="bg-decor-grid"></div>
             <div class="bg-decor-circle"></div>
 
-            <button class="quick-donate-btn" onclick="app.openQuickDonate()">💎</button>
+            <!-- Direct coin purchases are paused. -->
 
             <div id="battlePassBanner" style="width:100%; max-width:400px; position:relative; z-index:1; margin-bottom:15px; background: linear-gradient(135deg, var(--bg-header-2) 0%, var(--bg-header) 100%); border: 1px solid var(--accent-primary); border-radius: 16px; padding: 14px 16px; cursor:pointer;" onclick="app.switchView('battlepass', null)">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -852,7 +858,14 @@
             </div>
 
             <div class="clicker-wrapper">
+                <button id="freeReward" type="button" hidden class="action-btn success-btn" onclick="app.takeFreeReward()">Ստանալ</button>
                 <div class="level-badge" id="levelBadge">Մակարդակ 1 · Մանկություն</div>
+                <div id="training">
+                    <div id="trainingText">Մարզում · 50 հարված 20 վայրկյանում</div>
+                    <progress id="roundProgress" max="50" value="0" aria-label="Հարվածներ"></progress>
+                    <button class="action-btn" id="fight" type="button" onclick="app.startRound()" disabled>Սկսել մենամարտը</button>
+                    <button class="action-btn" id="challenge" type="button" onclick="app.challengeFriend()" hidden>Մարտահրավեր նետել ընկերոջը</button>
+                </div>
                 <div class="coin" id="coinBtn">
                     <img id="characterImg" src="stage1-childhood.png" alt="character">
                 </div>
@@ -892,8 +905,9 @@
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Անուն Ազգանուն (քարտի վրա)</p>
                 <input type="text" id="withdrawNameInput" class="ref-input" placeholder="Օրինակ՝ Արամ Առաքելյան" style="width: 100%; margin-bottom: 12px;">
 
-                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Քարտի համարը</p>
-                <input type="text" id="withdrawCardInput" class="ref-input" placeholder="XXXX XXXX XXXX XXXX" inputmode="numeric" style="width: 100%; margin-bottom: 14px;">
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Քարտի միայն վերջին 4 թվանշանը</p>
+                <p style="font-size:12px;margin:6px 0">Մի՛ ուղարկեք քարտի ամբողջական համարը, CVV-ն կամ գաղտնաբառերը։ Հայտը ստուգվում է ձեռքով։</p>
+                <input type="text" id="withdrawCardInput" class="ref-input" placeholder="1234" maxlength="4" autocomplete="off" inputmode="numeric" style="width: 100%; margin-bottom: 14px;">
 
                 <button class="action-btn success-btn" style="width: 100%; margin: 0; padding: 12px;" onclick="app.submitWithdrawal()">Ուղարկել հայտը</button>
                 <p id="withdrawMsg" style="font-size: 11px; font-weight: bold; margin-top: 8px;"></p>
@@ -1141,7 +1155,7 @@
             // проверяет подлинность и не доверяет тому, что говорит клиент
             async callApi(action, payload) {
                 // Serialize player mutations: clicking, buying and collecting must not race the state_version lock.
-                const readOnly = new Set(['load', 'referralsList', 'myWithdrawals', 'notificationPreference']);
+                const readOnly = new Set(['load', 'referralsList', 'myWithdrawals', 'notificationPreference', 'session']);
                 const run = async () => {
                     const started = performance.now();
                     try {
@@ -1161,6 +1175,7 @@
                         // An optimistic lock conflict guarantees no write, so it is safe to retry once.
                         if (res.status === 409 && response.error === 'State updated elsewhere; retry') {
                             const retry = await fetch(API_URL, {
+                                ...(typeof AbortSignal.timeout === 'function' ? {signal:AbortSignal.timeout(12000)} : {}),
                                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ initData: this.tg.initData, action, payload })
                             });
@@ -1184,10 +1199,15 @@
 
             applyUserState(user) {
                 if (!user) return;
+                if (user.state_version != null && user.state_version < this.latestVersion) return;
+                if (user.state_version != null) this.latestVersion = user.state_version;
                 this.state.score = user.balance || 0;
                 this.state.totalEarned = user.total_earned || 0;
                 this.state.clickPower = user.click_power || 1;
                 this.state.xp = user.xp || 0;
+                this.state.score += this.pendingClicks * this.state.clickPower;
+                this.state.totalEarned += this.pendingClicks * this.state.clickPower;
+                this.state.xp += this.pendingClicks;
                 this.state.refClaimed = user.ref_claimed || 0;
                 this.state.myReferrerId = user.referrer_id || null;
                 this.state.lastSpinTime = Number(user.last_spin) || 0;
@@ -1229,7 +1249,7 @@
                     imgEl.setAttribute('src', stage.file);
                 }
 
-                document.getElementById('levelBadge').innerText = `Մակարդակ ${level} · ${stage.name}`;
+                document.getElementById('levelBadge').innerText = `Մակարդակ ${level} · ${stage.name}${level >= 2 ? ' 🥋' : ''}`;
 
                 const pct = isMaxLevel ? 100 : Math.min(100, Math.round((xpIntoLevel / needForNext) * 100));
                 document.getElementById('xpBarFill').style.width = pct + '%';
@@ -1251,6 +1271,7 @@
             setupEventListeners() {
                 document.getElementById('coinBtn').addEventListener('click', (e) => {
                     this.performClick(true);
+                    if (this.round) this.hitOpponent();
                     const coinEl = e.currentTarget;
                     coinEl.classList.remove('impact');
                     coinEl.classList.add('impact');
@@ -1269,6 +1290,60 @@
             },
 
             // withHaptic=false для автокликера — вибрация 4 раза в секунду была бы навязчивой
+            trackSession(event) {
+                if (!this.sessionId) return;
+                void this.callApi('session',{event,sessionId:this.sessionId});
+            },
+
+            startRound() {
+                if (!this.dataLoaded || this.round) return;
+                if (this.autoClickerEnabled) this.toggleAutoClicker();
+                const end = Date.now()+20000;
+                document.getElementById('fight').hidden = true;
+                document.getElementById('challenge').hidden = true;
+                document.getElementById('autoClickerBtn').disabled = true;
+                this.round = {end,hits:0,timer:setInterval(()=>this.paintRound(),200)};
+                this.paintRound();
+                if (!this.trained) { this.trained = true; this.trackSession('train'); }
+            },
+
+            hitOpponent() {
+                if (Date.now() < this.round.end) this.round.hits++;
+                this.paintRound();
+            },
+
+            paintRound() {
+                if (!this.round) return;
+                const {hits,end,timer} = this.round;
+                const seconds = Math.max(0,Math.ceil((end-Date.now())/1000));
+                const line = document.getElementById('trainingText');
+                document.getElementById('roundProgress').value = hits;
+                if (seconds && hits<50) {
+                    line.textContent = 'Սեղմի՛ր ըմբիշին · '+hits+'/50 · '+seconds+' վրկ';
+                    return;
+                }
+                clearInterval(timer);
+                this.round = null;
+                document.getElementById('autoClickerBtn').disabled = false;
+                const start = document.getElementById('fight');
+                start.hidden = false;
+                start.textContent = 'Կրկին խաղալ';
+                line.textContent = hits>=50 ? '🏆 Հաղթեցի՛ր · 50/50' : 'Ժամանակն ավարտվեց · '+hits+'/50';
+                document.getElementById('challenge').hidden = false;
+                if (hits>=50 && !this.won) {
+                    this.won = true;
+                    this.trackSession('win');
+                    this.offerNews();
+                }
+            },
+
+            challengeFriend() {
+                const link = this.getReferralLink();
+                if (!link || !this.tg.openTelegramLink) return this.copyReferralLink();
+                this.tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+
+                    '&text='+encodeURIComponent('Կհասցնե՞ս 20 վայրկյանում 50 հարված կատարել։ 🤼'));
+            },
+
             performClick(withHaptic) {
                 // Локально сразу показываем клик — для отзывчивости.
                 // Сервер потом сам всё пересчитает и подтвердит.
@@ -1313,36 +1388,41 @@
                 this.syncTimeout = setTimeout(() => {
                     this.syncTimeout = null;
                     void this.forceSync();
-                }, 800);
+                }, this.syncBatch ? 3000 : 800);
+            },
+
+            newId() {
+                if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+                return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                    const n = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
+                    return (c==='x' ? n : (n&3)|8).toString(16);
+                });
+            },
+
+            async flushBeforeAction() {
+                if (this.syncInFlight && !(await this.syncInFlight)) return false;
+                return this.forceSync();
             },
 
             async forceSync() {
-                if (this.syncInFlight || this.pendingClicks <= 0) return;
+                if (this.syncInFlight) return this.syncInFlight;
                 clearTimeout(this.syncTimeout);
                 this.syncTimeout = null;
-                const clicks = this.pendingClicks;
-                this.pendingClicks = 0;
-                this.syncInFlight = true;
-                try {
-                    const result = await this.callApi('sync', { clicks });
-                    if (result.ok) {
-                        const newerClicks = this.pendingClicks;
-                        this.applyUserState(result.user);
-                        if (newerClicks) {
-                            this.state.score += newerClicks * this.state.clickPower;
-                            this.state.totalEarned += newerClicks * this.state.clickPower;
-                            this.state.xp += newerClicks;
-                            document.getElementById('score').innerText = this.state.score.toLocaleString();
-                            this.updateCharacterUI();
-                        }
-                    } else {
-                        this.pendingClicks += clicks;
-                        if (result.user) this.applyUserState(result.user);
-                    }
-                } finally {
-                    this.syncInFlight = false;
-                    if (this.pendingClicks > 0) this.scheduleSync();
+                if (!this.syncBatch && !this.pendingClicks) return true;
+                if (!this.syncBatch) {
+                    this.syncBatch = {clicks:this.pendingClicks, batchId:this.newId()};
+                    this.pendingClicks = 0;
                 }
+                this.syncInFlight = this.callApi('sync',this.syncBatch).then(result => {
+                    if (!result.ok) return false;
+                    this.syncBatch = null;
+                    this.applyUserState(result.user);
+                    return true;
+                }).finally(() => {
+                    this.syncInFlight = null;
+                    if (this.pendingClicks || this.syncBatch) this.scheduleSync();
+                });
+                return this.syncInFlight;
             },
 
             switchView(viewName, btnEl) {
@@ -1393,7 +1473,7 @@
 
                 const coins = Math.max(0, parseInt(coinsInput.value, 10) || 0);
                 const fullName = nameInput.value.trim();
-                const cardNumber = cardInput.value.replace(/\s+/g, '');
+                const cardLast4 = cardInput.value.trim();
 
                 if (coins < this.MIN_WITHDRAW_COINS) {
                     msgEl.style.color = "var(--accent-red)";
@@ -1405,26 +1485,35 @@
                     msgEl.innerText = "Բավարար մետաղադրամներ չկան:";
                     return;
                 }
-                if (!fullName) {
+                if (fullName.length < 2 || fullName.length > 120 || /\d/.test(fullName)) {
                     msgEl.style.color = "var(--accent-red)";
                     msgEl.innerText = "Մուտքագրեք անուն ազգանունը:";
                     return;
                 }
-                if (!/^\d{13,19}$/.test(cardNumber)) {
+                if (!/^\d{4}$/.test(cardLast4)) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = "Ստուգեք քարտի համարը (13–19 թվանշան):";
+                    msgEl.innerText = "Մուտքագրեք միայն վերջին 4 թվանշանը։";
                     return;
                 }
 
-                clearTimeout(this.syncTimeout);
-                const clicks = this.pendingClicks;
-                this.pendingClicks = 0;
-
-                const result = await this.callApi('requestWithdrawal', { coins, fullName, cardNumber, clicks });
+                if (this.submittingWithdrawal) return;
+                this.submittingWithdrawal = true;
+                let result;
+                try {
+                    const saved = await this.flushBeforeAction();
+                    result = saved ? await this.callApi('requestWithdrawal', {
+                        coins, fullName, cardLast4, clicks:0, requestId:this.newId()
+                    }) : {ok:false,error:'network'};
+                } finally { this.submittingWithdrawal = false; }
 
                 if (!result.ok) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = "Սխալ: Ստուգեք տվյալները և փորձեք կրկին:";
+                    msgEl.innerText = ({
+                      'Pending withdrawal exists':'Դուք արդեն ունեք ստուգման փուլում գտնվող հայտ։',
+                      'Not enough coins':'Բավարար մետաղադրամներ չկան։',
+                      'network':'Կապի խնդիր։ Կրկին ուղարկելուց առաջ ստուգեք հայտերի պատմությունը։'
+                    })[result.error] || 'Ստուգեք տվյալները և փորձեք կրկին։';
+                    void this.loadWithdrawalHistory();
                     if (result.user) this.applyUserState(result.user);
                     return;
                 }
@@ -1439,7 +1528,7 @@
                 msgEl.innerText = "✅ Հայտն ընդունված է, սպասեք հաստատման:";
 
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(`✅ Ձեր հայտն ընդունված է՝ ${result.amd.toLocaleString()} ֏: Գումարը կփոխանցվի մոտակա ժամանակում:`);
+                if (this.tg.showAlert) this.tg.showAlert(`✅ Ձեր հայտն ընդունված է՝ ${result.amd.toLocaleString()} ֏: Հայտը կստուգվի ձեռքով։`);
 
                 this.loadWithdrawalHistory();
             },
@@ -1449,7 +1538,11 @@
                 const listEl = document.getElementById('withdrawalHistoryList');
                 if (!listEl) return;
 
-                if (!result.ok || !result.withdrawals || result.withdrawals.length === 0) {
+                if (!result.ok || !Array.isArray(result.withdrawals)) {
+                    listEl.textContent='Չհաջողվեց բեռնել պատմությունը։ Կրկին բացեք բաժինը։';
+                    return;
+                }
+                if (result.withdrawals.length === 0) {
                     listEl.innerHTML = '<p style="color: var(--text-muted); font-size: 13px;">Հայտեր դեռ չկան:</p>';
                     return;
                 }
@@ -1548,21 +1641,17 @@
             },
 
             async buyClickPower() {
-                // Забираем накопленные клики и отправляем их вместе с покупкой —
-                // одним запросом вместо двух подряд
+                // Confirm pending taps separately so a rejected upgrade cannot discard them.
                 if (this.buyingUpgrade) return;
                 this.buyingUpgrade = true;
                 const button = document.getElementById('buyBtn1');
                 if (button) { button.disabled = true; button.innerText = '⏳ Գնում ենք...'; }
-                clearTimeout(this.syncTimeout);
-                this.syncTimeout = null;
-                const clicks = this.pendingClicks;
-                this.pendingClicks = 0;
-
-                const result = await this.callApi('buyUpgrade', { itemId: 1, clicks });
+                const result = await this.flushBeforeAction()
+                    ? await this.callApi('buyUpgrade', { itemId:1, clicks:0 })
+                    : {ok:false,error:'network'};
                 this.buyingUpgrade = false;
                 if (!result.ok) {
-                    if (result.error === 'network') this.pendingClicks += clicks;
+
                     if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('error');
                     const message = result.error === 'Not enough coins'
                         ? 'Մետաղադրամները բավարար չեն։'
@@ -1678,6 +1767,7 @@
 
                 if (result.battlePass) {
                     this.state.bpLevels = result.battlePass.levels || [];
+                    this.renderBattlePassBanner();
                     this.state.bpMaxLevel = result.battlePass.maxLevel || 100;
                     this.state.bpPremiumPriceStars = result.battlePass.premiumPriceStars || 450;
                     this.state.bpSeasonEndsAt = result.battlePass.seasonEndsAt || 0;
@@ -1694,6 +1784,11 @@
                     this.state.myReferrerId ? 'none' : 'block';
 
                 this.dataLoaded = true;
+                document.getElementById('fight').disabled = false;
+                if (!this.sessionId) {
+                    this.sessionId = this.newId();
+                    this.trackSession('open');
+                }
                 void this.loadNewsPreference();
 
                 // Если что-то накопилось от бизнесов — показываем плавающую кнопку сбора
@@ -1988,7 +2083,12 @@
                 if(!result.ok) { note.textContent='Ծանուցումների կարգավորումը հասանելի չէ։'; return; }
                 this.newsPreference={enabled:result.enabled===true,answered:result.answered===true};
                 this.renderNewsPreference();
-                if(!this.newsPreference.answered && !dialog.open && typeof dialog.showModal==='function'){
+                this.offerNews();
+            },
+
+            offerNews() {
+                const dialog=document.getElementById('newsOptInDialog');
+                if(this.won && this.newsPreference && !this.newsPreference.answered && !dialog.open && typeof dialog.showModal==='function'){
                     dialog.addEventListener('cancel',event=>{event.preventDefault();void this.setNewsPreference(false)},{once:true});
                     dialog.showModal();
                 }
@@ -2279,7 +2379,30 @@
                 const maxLevel = this.state.bpMaxLevel || 100;
                 const level = this.bpLevelFromPoints(this.state.bpPoints || 0);
                 labelEl.innerText = `Մակարդակ ${level}/${maxLevel}${this.state.bpPremium ? ' 🎖' : ''}`;
-                fillEl.style.width = Math.min(100, Math.round((level / maxLevel) * 100)) + '%';
+                let remaining = this.state.bpPoints || 0;
+                let first = 0;
+                for (let n=1;n<=level;n++) {
+                    remaining -= this.bpPointsForLevel(n);
+                    if (!first && !(this.state.bpClaimedFree || []).includes(n)) first=n;
+                }
+                const next = this.bpPointsForLevel(level+1);
+                fillEl.style.width = (level>=maxLevel ? 100 : Math.floor(100*remaining/next)) + '%';
+                if (level<maxLevel) labelEl.innerText = 'Մակ. '+level+' · մնաց '+(next-remaining)+' միավոր';
+                const btn = document.getElementById('freeReward');
+                this.freeLevel = first;
+                btn.hidden = !first;
+                if (first) {
+                    const amount = this.state.bpLevels?.[first-1]?.free?.coins;
+                    btn.textContent = '🎁 Ստանալ '+(amount ? amount.toLocaleString()+' 💰' : 'մրցանակը')+' · Մակ. '+first;
+                }
+            },
+
+            async takeFreeReward() {
+                const btn = document.getElementById('freeReward');
+                if (btn.disabled || !this.freeLevel) return;
+                btn.disabled = true;
+                try { await this.claimBattlePassReward(this.freeLevel,'free'); }
+                finally { btn.disabled = false; }
             },
 
             startBattlePassSeasonTimer() {

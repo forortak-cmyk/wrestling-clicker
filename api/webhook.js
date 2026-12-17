@@ -18,16 +18,18 @@ module.exports = async function handler(req, res) {
   const update = req.body;
   const message = update.message;
 
-  // Обязательное подтверждение перед списанием Stars — без этого Telegram
-  // не проведёт платёж. У нас нет ограниченных по количеству товаров,
-  // поэтому подтверждаем всегда.
+  // Refuse stale coin invoices before charging. Already paid orders are reconciled below.
   if (update.pre_checkout_query) {
     const pcq = update.pre_checkout_query;
+    let order;
+    try { order = JSON.parse(pcq.invoice_payload); } catch {}
+    const allowed = order?.t === 'pass' && Number(order.u) === pcq.from?.id &&
+      pcq.currency === 'XTR' && pcq.total_amount === require('./battlepass-config').PREMIUM_PASS_PRICE_STARS;
     try {
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerPreCheckoutQuery`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pre_checkout_query_id: pcq.id, ok: true })
+        body: JSON.stringify({ pre_checkout_query_id: pcq.id, ok: allowed, ...(!allowed ? {error_message:'Այս գնումը հասանելի չէ։'} : {}) })
       });
     } catch (e) {
       console.error('answerPreCheckoutQuery failed:', e);
@@ -118,10 +120,10 @@ module.exports = async function handler(req, res) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        text: 'Привет! Жми кнопку, чтобы открыть приложение 👇',
+        text: 'Բարև՛։ Մարզի՛ր քո ըմբիշին ու փորձի՛ր հաղթել առաջին մենամարտում։',
         reply_markup: {
           inline_keyboard: [
-            [{ text: '🎮 Открыть приложение', url: APP_URL }],
+            [{ text: '🎮 Սկսել խաղը', url: APP_URL }],
             ...(news ? [[{ text: '🏆 Մրցույթներ և նորություններ', url: news.url }]] : [])
           ]
         }

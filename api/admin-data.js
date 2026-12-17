@@ -57,8 +57,16 @@ module.exports = async function handler(req, res) {
   const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   try {
-    const { data: users, error } = await db.from('users').select('*');
-    if (error) throw error;
+    const users = [];
+    for (let start=0;;start+=500) {
+      const {data,error}=await db.from('users')
+        .select('telegram_id,username,balance,total_earned,vouchers,referrer_id')
+        .order('telegram_id').range(start,start+499);
+      if (error) throw error;
+      users.push(...data);
+      if (data.length < 500) break;
+    }
+    const {data:activity}=await db.rpc('first_round_metrics');
 
     let totalBalance = 0;
     let totalEarned = 0;
@@ -140,6 +148,7 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
+      activity,
       stats: {
         totalUsers: users.length,
         totalBalance,
