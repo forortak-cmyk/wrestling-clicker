@@ -128,7 +128,8 @@ module.exports = async function handler(req, res) {
             if (t.source.invoice_payload) {
               try {
                 const payload = JSON.parse(t.source.invoice_payload);
-                if(payload.t==='diamonds') label='💎 '+(require('../lib/diamonds').packs.find(x=>x.id===payload.p)?.amount || 'Ադամանդներ');
+                if(payload.t==='auto') label='Ավտոսեղմում · 24 ժամ';
+                else if(payload.t==='diamonds') label='💎 '+(require('../lib/diamonds').packs.find(x=>x.id===payload.p)?.amount || 'Ադամանդներ');
                 else if (payload.t === 'pass') label = '🎖 Premium Pass';
                 else if (payload.t === 'coins') label = `💰 Մետաղադրամներ (${payload.p})`;
               } catch { /* payload не наш формат — оставляем как «неизвестно» */ }

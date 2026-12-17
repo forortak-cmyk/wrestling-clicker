@@ -1,3 +1,4 @@
+const auto=require('../lib/autoclicker');
 const {orderPack}=require('../lib/diamonds');
 const { getNewsChannel } = require('../lib/news-channel');
 
@@ -30,7 +31,11 @@ module.exports = async function handler(req, res) {
     const pcq = update.pre_checkout_query;
     let order;
     try { order = JSON.parse(pcq.invoice_payload); } catch {}
-    const allowed = !!orderPack(order,pcq.from?.id,pcq.total_amount,pcq.currency);
+    let allowed = !!orderPack(order,pcq.from?.id,pcq.total_amount,pcq.currency);
+    if(auto.validOrder(order,pcq.from?.id,pcq.total_amount,pcq.currency,BOT_TOKEN)) {
+      try { allowed=!(await auto.lookup(pcq.from.id,BOT_TOKEN)); }
+      catch { allowed=false; }
+    }
     try {
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerPreCheckoutQuery`, {
         method: 'POST',
@@ -51,6 +56,8 @@ module.exports = async function handler(req, res) {
     const chatId = message.chat.id;
     let payload;
     try { payload = JSON.parse(sp.invoice_payload); } catch { return res.status(200).send('Ignored'); }
+    // Auto access is read directly from Telegram, never issued from webhook data.
+    if(payload?.t==='auto') return res.status(200).send('OK');
     if(!payload) return res.status(200).send('Ignored');
     const payerId = refund ? payload.u : message.from?.id;
     const diamondPack=orderPack(payload,payerId,sp.total_amount,sp.currency);

@@ -1,0 +1,21 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const a=require('../lib/autoclicker');
+test('Telegram order, replay, refund, identity and tap limits',()=>{
+ const token='fixture',id=42;
+ const o=a.orderFor(id,token);
+ assert.equal(a.validOrder(o,id,5,'XTR',token),true);
+ assert.equal(a.validOrder(o,id,4,'XTR',token),false);
+ assert.equal(a.validOrder(o,43,5,'XTR',token),false);
+ const paid={id:'x',date:10,amount:5,source:{type:'user',user:{id},transaction_type:'invoice_payment',invoice_payload:JSON.stringify(o)}};
+ const until=a.expiry([paid,paid],id,token);
+ assert.equal(until,86410000);
+ assert.equal(a.expiry([{id:'x',receiver:{}},paid],id,token),0);
+ const p={autoClicks:99,clicks:1,autoPass:a.makePass(until,id,token,10000)};
+ const count=(who,now)=>a.acceptedTaps(p,{last_sync:now-1000},now,150,who,token);
+ assert.equal(count(id,11000),5);
+ assert.equal(count(43,11000),1);
+ assert.equal(count(id,130000),1);
+ p.autoPass.end++;
+ assert.equal(count(id,11000),1);
+});

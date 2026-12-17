@@ -1,3 +1,4 @@
+const auto=require('../lib/autoclicker');
 const gems = require('../lib/diamonds');
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
@@ -290,11 +291,7 @@ module.exports = async function handler(req, res) {
         // Клиент присылает, сколько кликов сделал с прошлой синхронизации.
         // Сервер сам решает, сколько из них реалистичны по времени.
         const now = Date.now();
-        const lastSync = Number(user.last_sync) || now;
-        const elapsedMs = Math.max(0, now - lastSync);
-        const maxPlausibleClicks = Math.floor(Math.min(elapsedMs, 60000) / MIN_CLICK_INTERVAL_MS);
-        const claimedClicks = Math.max(0, parseInt(payload && payload.clicks, 10) || 0);
-        const validClicks = Math.min(claimedClicks, maxPlausibleClicks);
+        const validClicks = auto.acceptedTaps(payload,user,now,MIN_CLICK_INTERVAL_MS,telegramId,BOT_TOKEN);
 
         const earned = validClicks * (user.click_power || 1);
         const newBalance = (user.balance || 0) + earned;

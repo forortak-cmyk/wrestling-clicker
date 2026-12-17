@@ -134,8 +134,9 @@
               <progress id="roundProgress" max="50" value="0" aria-label="Հարվածներ"></progress>
               <div class="controls">
                 <button class="action-btn" id="fight" onclick="app.startRound()" disabled>Մենամարտ</button>
-                <button class="action-btn" id="autoClickerBtn" onclick="app.toggleAutoClicker()">Ավտոսեղմում</button>
+                <button class="action-btn" id="autoClickerBtn" onclick="app.toggleAutoClicker()" disabled>Ավտո · 5 ⭐</button>
               </div>
+              <div id="autoStatus" role="status">24 ժամ · առանց ավտոմատ երկարացման</div>
               <button id="challenge" class="action-btn" onclick="app.challengeFriend()" hidden>Մարտահրավեր նետել ընկերոջը</button>
             </div>
             <button id="freeReward" hidden class="action-btn" onclick="app.takeFreeReward()">Ստանալ</button>
@@ -369,6 +370,7 @@
                 lastAdRewardClaim: 0
             },
             pendingClicks: 0,
+            pendingAuto: 0,
             invoiceOpen: false,
             syncTimeout: null,
             MAX_POWER: 750,
@@ -623,6 +625,7 @@
                 this.updateCharacterUI();
 
                 this.pendingClicks += 1;
+                if (!withHaptic) this.pendingAuto++;
                 if (withHaptic && this.tg.HapticFeedback) this.tg.HapticFeedback.impactOccurred('light');
                 this.scheduleSync();
             },
@@ -630,24 +633,97 @@
             autoClickerEnabled: false,
             autoClickerInterval: null,
 
-            toggleAutoClicker() {
-                this.autoClickerEnabled = !this.autoClickerEnabled;
-                const btnEl = document.getElementById('autoClickerBtn');
+            ownsAuto() {
+                return this.autoPass?.end>Date.now()+(this.autoOffset||0);
+            },
 
-                if (this.autoClickerEnabled) {
-                    if (btnEl) {
-                        btnEl.innerText = 'Անջատել';
-                        btnEl.classList.add('success-btn');
+            renderAuto() {
+                const btn=document.getElementById('autoClickerBtn');
+                const status=document.getElementById('autoStatus');
+                const owned=this.ownsAuto();
+                if (!owned && this.autoClickerEnabled) this.stopAuto();
+                btn.disabled=!!this.round || !this.dataLoaded || !!this.autoBusy;
+                btn.classList.toggle('success-btn',this.autoClickerEnabled);
+                btn.textContent=owned ? (this.autoClickerEnabled?'Անջատել':'Միացնել ավտոն') : 'Ավտո · 5 ⭐';
+                status.textContent=owned ? 'Ավտոսեղմում մինչև '+new Date(this.autoPass.until).toLocaleString('hy-AM',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) :
+                    this.autoMessage || 'Ավտոսեղմում · 24 ժամ · առանց ավտոմատ երկարացման';
+            },
+
+            stopAuto() {
+                clearInterval(this.autoClickerInterval);
+                this.autoClickerEnabled=false;
+            },
+
+            setAuto(result) {
+                this.autoOffset=result.now-Date.now();
+                this.autoPass=result.pass;
+                this.autoMessage='';
+                const key='auto24:'+this.tg.initDataUnsafe?.user?.id;
+                try {
+                    if(result.pass) localStorage.setItem(key,'1');
+                    else localStorage.removeItem(key);
+                } catch {}
+                clearTimeout(this.autoRefresh);
+                if(result.pass) {
+                    const left=result.pass.end-result.now;
+                    this.autoRefresh=setTimeout(()=>void this.refreshAuto(),Math.max(1000,left-(left>30000?20000:0)));
+                }
+                this.renderAuto();
+            },
+
+            async refreshAuto() {
+                const r=await this.requestInvoice('autoStatus','auto24v1');
+                if(r.ok) this.setAuto(r);
+                else if(this.ownsAuto()) this.autoRefresh=setTimeout(()=>void this.refreshAuto(),8000);
+                else {
+                    this.autoMessage='Կապի խնդիր։ Կրկին ստուգեք վճարումը։';
+                    this.renderAuto();
+                }
+            },
+
+            toggleAutoClicker() {
+                if(this.autoClickerEnabled) this.stopAuto();
+                else if(!this.dataLoaded || this.round || this.autoBusy) return;
+                else if(!this.ownsAuto()) return this.buyAuto();
+                else {
+                    this.autoClickerEnabled=true;
+                    this.autoClickerInterval=setInterval(()=>{
+                        if(!this.ownsAuto() || this.round) {
+                            this.stopAuto();
+                            this.renderAuto();
+                        } else this.performClick(false);
+                    },250);
+                }
+                this.renderAuto();
+            },
+
+            async buyAuto() {
+                if(this.invoiceOpen || this.autoBusy || this.ownsAuto()) return;
+                this.invoiceOpen=this.autoBusy=true;
+                this.autoMessage='Ստուգում ենք Telegram Stars-ի վճարումները…';
+                this.renderAuto();
+                try {
+                    const r=await this.requestInvoice('auto','auto24v1');
+                    if(r.pass) { this.setAuto(r); return; }
+                    if(!r.ok || !r.invoiceUrl || !this.tg.openInvoice) throw Error('invoice');
+                    const status=await new Promise(resolve=>this.tg.openInvoice(r.invoiceUrl,resolve));
+                    if(!['paid','pending'].includes(status)) {
+                        this.autoMessage=status==='cancelled'?'':'Վճարումը չի կատարվել։';
+                        return;
                     }
-                    this.autoClickerInterval = setInterval(() => this.performClick(false), 250); // 4 клика в секунду
-                    if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                } else {
-                    if (btnEl) {
-                        btnEl.innerText = 'Ավտոսեղմում';
-                        btnEl.classList.remove('success-btn');
+                    this.autoMessage='Սպասում ենք հաստատմանը…';
+                    this.renderAuto();
+                    for(const ms of [600,1500,3000,6000]) {
+                        await new Promise(resolve=>setTimeout(resolve,ms));
+                        await this.refreshAuto();
+                        if(this.ownsAuto()) return;
                     }
-                    clearInterval(this.autoClickerInterval);
-                    if (this.tg.HapticFeedback) this.tg.HapticFeedback.selectionChanged();
+                    this.autoMessage='Ստուգեք վճարումը բոտում՝ /paysupport։';
+                } catch {
+                    this.autoMessage='Վճարման խնդիր։ Գրեք բոտին՝ /paysupport։';
+                } finally {
+                    this.invoiceOpen=this.autoBusy=false;
+                    this.renderAuto();
                 }
             },
 
@@ -679,8 +755,9 @@
                 this.syncTimeout = null;
                 if (!this.syncBatch && !this.pendingClicks) return true;
                 if (!this.syncBatch) {
-                    this.syncBatch = {clicks:this.pendingClicks, batchId:this.newId()};
+                    this.syncBatch = {clicks:this.pendingClicks-this.pendingAuto, autoClicks:this.pendingAuto, autoPass:this.pendingAuto ? this.autoPass : undefined, batchId:this.newId()};
                     this.pendingClicks = 0;
+                    this.pendingAuto = 0;
                 }
                 this.syncInFlight = this.callApi('sync',this.syncBatch).then(result => {
                     if (!result.ok) return false;
@@ -1059,6 +1136,10 @@
                     this.state.myReferrerId ? 'none' : 'block';
 
                 this.dataLoaded = true;
+                this.renderAuto();
+                try {
+                    if(this.tg.initDataUnsafe?.user?.id && localStorage.getItem('auto24:'+this.tg.initDataUnsafe.user.id)) void this.refreshAuto();
+                } catch {}
                 document.getElementById('fight').disabled = false;
                 if (!this.sessionId) {
                     this.sessionId = this.newId();

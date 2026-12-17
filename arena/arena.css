@@ -203,3 +203,6 @@ dialog h2{font-size:17px!important}
  .avatar{width:38px;height:38px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.gain{display:none}}
+
+#autoStatus{font-size:11px;line-height:1.45;text-align:center;margin-top:7px;color:#b3c8e7}
+.running #autoStatus{display:none}
