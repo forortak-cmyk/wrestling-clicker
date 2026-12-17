@@ -2,782 +2,33 @@
 <html lang="hy">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Wrestling Clicker</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="preconnect" href="https://libtl.com" crossorigin>
     <link rel="dns-prefetch" href="//libtl.com">
     <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='4/0.1/30/60/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-main: #0f0b09;
-            --bg-header: #1c1510;
-            --bg-header-2: #241a12;
-            --border-color: #3c2e1e;
-            --text-main: #ffffff;
-            --text-muted: #a89880;
-            --accent-gold: #e8b13a;
-            --accent-gold-bright: #ffd875;
-            --accent-primary: #d62839;
-            --accent-primary-dark: #a01b28;
-            --accent-green: #34c759;
-            --accent-red: #ff3b30;
-            --font-display: 'Bebas Neue', 'Inter', sans-serif;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        h2, h3 { font-family: var(--font-display); letter-spacing: 0.3px; font-weight: 400; }
-
-        body {
-            background-color: var(--bg-main);
-            background-image:
-                radial-gradient(ellipse 700px 400px at 50% -10%, rgba(232, 177, 58, 0.16) 0%, transparent 60%),
-                radial-gradient(ellipse 90% 70% at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.55) 100%);
-            color: var(--text-main);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        /* Header */
-        .header {
-            padding: 18px 10px 14px;
-            text-align: center;
-            background: linear-gradient(180deg, var(--bg-header-2) 0%, var(--bg-header) 100%);
-            border-bottom: 2px solid var(--accent-gold);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-            flex-shrink: 0;
-            z-index: 2;
-        }
-        .user-name { font-size: 12px; color: var(--text-muted); margin-bottom: 2px; letter-spacing: 0.3px; }
-        .balance-box {
-            font-family: var(--font-display);
-            font-size: 42px;
-            letter-spacing: 1px;
-            font-weight: 400;
-            background: linear-gradient(180deg, var(--accent-gold-bright) 20%, var(--accent-gold) 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            text-shadow: 0 2px 18px rgba(232, 177, 58, 0.35);
-        }
-
-        /* Content Area */
-        .content {
-            flex: 1;
-            overflow-y: auto;
-            position: relative;
-        }
-
-        .view {
-            display: none;
-            width: 100%;
-            height: 100%;
-            padding: 15px;
-            box-sizing: border-box;
-            flex-direction: column;
-            align-items: center;
-        }
-        .view.active { display: flex; }
-
-        /* Main Clicker with Background Details */
-        #main-view { 
-            justify-content: flex-start; 
-            padding-top: 25px;
-            position: relative;
-            overflow-x: hidden;
-            overflow-y: auto;
-        }
-
-        /* Decorative background elements */
-        .bg-decor-circle {
-            position: absolute;
-            width: 280px;
-            height: 280px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(232, 177, 58, 0.14) 0%, transparent 70%);
-            top: 12%;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        .bg-decor-grid {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
-            background-size: 24px 24px;
-            opacity: 0.35;
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        .clicker-wrapper {
-            position: relative;
-            z-index: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin-bottom: 25px;
-        }
-
-        .coin {
-            width: 200px;
-            height: 200px;
-            background: radial-gradient(circle at 50% 38%, rgba(255, 216, 117, 0.28) 0%, rgba(232, 177, 58, 0.08) 55%, transparent 70%);
-            border-radius: 50%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            font-size: 26px;
-            font-weight: 900;
-            color: #3d2b00;
-            box-shadow:
-                0 0 0 3px var(--accent-gold),
-                0 0 0 6px rgba(0, 0, 0, 0.5),
-                inset 0 6px 14px rgba(255, 255, 255, 0.12),
-                inset 0 -10px 20px rgba(0, 0, 0, 0.35),
-                0 16px 34px rgba(0, 0, 0, 0.55),
-                0 0 40px rgba(232, 177, 58, 0.35);
-            cursor: pointer;
-            transition: transform 0.05s ease-out, box-shadow 0.15s ease-out;
-            -webkit-tap-highlight-color: transparent;
-            overflow: hidden;
-        }
-        .coin img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            pointer-events: none;
-            user-select: none;
-            -webkit-user-drag: none;
-        }
-        .coin:active,
-        .coin.impact {
-            transform: scale(0.92);
-            box-shadow:
-                0 0 0 3px var(--accent-gold-bright),
-                0 0 0 6px rgba(0, 0, 0, 0.5),
-                inset 0 6px 14px rgba(255, 255, 255, 0.2),
-                inset 0 -10px 20px rgba(0, 0, 0, 0.3),
-                0 10px 24px rgba(0, 0, 0, 0.5),
-                0 0 60px rgba(255, 216, 117, 0.65);
-        }
-        .coin-sub { font-family: var(--font-display); font-size: 15px; letter-spacing: 0.5px; color: var(--accent-gold); margin-top: 6px; opacity: 0.9; }
-
-        .level-badge {
-            font-family: var(--font-display);
-            font-size: 19px;
-            letter-spacing: 0.5px;
-            color: var(--accent-gold);
-            margin-bottom: 8px;
-            text-align: center;
-        }
-        .xp-bar-container {
-            width: 200px;
-            height: 10px;
-            background: var(--bg-header);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
-            overflow: hidden;
-            margin-top: 10px;
-        }
-        .xp-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--accent-primary), var(--accent-gold));
-            border-radius: 6px 0 0 6px;
-            transition: width 0.3s ease-out;
-            width: 0%;
-        }
-        .xp-label {
-            font-size: 11px;
-            color: var(--text-muted);
-            margin-top: 4px;
-        }
-
-        /* Shared Components */
-        .list-container { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 10px; padding-bottom: 20px; }
-
-        .card-item {
-            background: linear-gradient(135deg, var(--bg-header-2) 0%, var(--bg-header) 100%);
-            border: 1px solid var(--border-color);
-            border-left: 3px solid var(--accent-gold);
-            border-radius: 4px 14px 14px 4px;
-            padding: 12px 15px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-        }
-        .card-info { flex: 1; }
-        .card-info h3 { font-family: var(--font-display); font-size: 17px; letter-spacing: 0.3px; margin-bottom: 2px; }
-        .card-info p { font-size: 12px; color: var(--text-muted); }
-        .card-info .cost { color: var(--accent-gold); margin-top: 2px; }
-
-        .action-btn {
-            position: relative;
-            background: linear-gradient(180deg, #ea3348 0%, var(--accent-primary) 45%, var(--accent-primary-dark) 100%);
-            color: white;
-            border: none;
-            border-bottom: 3px solid #6e0f18;
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 12px;
-            cursor: pointer;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-            transition: filter 0.15s, transform 0.08s, box-shadow 0.08s;
-            margin-left: 10px;
-        }
-        .action-btn:active {
-            filter: brightness(0.92);
-            transform: translateY(2px);
-            border-bottom-width: 1px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-        }
-        .action-btn:disabled {
-            background: #2a2016;
-            color: var(--text-muted);
-            cursor: not-allowed;
-            border-bottom-color: #1a1410;
-            box-shadow: none;
-        }
-        .action-btn.success-btn {
-            background: linear-gradient(180deg, #ffe9ad 0%, var(--accent-gold) 45%, #b3801f 100%);
-            color: #2a1a00;
-            border-bottom-color: #6b4a10;
-        }
-
-        /* Referrals */
-        .ref-banner {
-            width: 100%;
-            max-width: 400px;
-            background: linear-gradient(135deg, var(--bg-header-2) 0%, var(--bg-header) 100%);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 16px;
-            margin-bottom: 15px;
-            text-align: center;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-        }
-        .ref-banner h2 { font-family: var(--font-display); font-size: 22px; letter-spacing: 0.3px; margin-bottom: 6px; }
-        .ref-banner p { font-size: 13px; color: #c9b8a3; line-height: 1.4; }
-        .ref-bonus-highlight { color: var(--accent-gold); font-weight: bold; }
-
-        .ref-stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            width: 100%;
-            max-width: 400px;
-            margin-bottom: 15px;
-        }
-        .stat-card {
-            background: linear-gradient(180deg, var(--bg-header-2) 0%, var(--bg-header) 100%);
-            border: 1px solid var(--border-color);
-            border-top: 2px solid var(--accent-gold);
-            border-radius: 12px;
-            padding: 12px;
-            text-align: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-        }
-        .stat-card .title { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
-        .stat-card .value { font-family: var(--font-display); font-size: 20px; letter-spacing: 0.3px; }
-
-        .ref-input-group {
-            display: flex;
-            gap: 8px;
-            width: 100%;
-            max-width: 400px;
-            margin-bottom: 15px;
-        }
-        .ref-input {
-            flex: 1;
-            background: var(--bg-header);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 10px;
-            color: var(--text-muted);
-            font-size: 12px;
-            outline: none;
-        }
-
-        /* Business (Sponsors & Vouchers) */
-        .business-nav {
-            display: flex;
-            gap: 10px;
-            width: 100%;
-            max-width: 400px;
-            margin-bottom: 15px;
-        }
-        .business-nav-btn {
-            flex: 1;
-            padding: 10px;
-            background: var(--bg-header);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            color: var(--text-muted);
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .business-nav-btn.active {
-            background: linear-gradient(180deg, #ea3348 0%, var(--accent-primary) 100%);
-            color: white;
-            border-color: var(--accent-primary);
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-        }
-        .sponsor-card {
-            background: linear-gradient(180deg, var(--bg-header-2) 0%, var(--bg-header) 100%);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 15px;
-            margin-bottom: 10px;
-            width: 100%;
-            max-width: 400px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-        }
-        .sponsor-card h3 { font-family: var(--font-display); font-size: 18px; color: var(--accent-gold); margin-bottom: 6px; }
-        .sponsor-card p.desc { font-size: 12px; color: #c9b8a3; margin-bottom: 12px; line-height: 1.3; }
-        .sponsor-row { display: flex; justify-content: space-between; align-items: center; }
-        .sponsor-price { font-weight: bold; font-size: 15px; color: white; }
-
-        .voucher-card {
-            background: rgba(52, 199, 89, 0.1);
-            border: 1px solid var(--accent-green);
-            border-radius: 14px;
-            padding: 15px;
-            margin-bottom: 10px;
-            width: 100%;
-            max-width: 400px;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-        }
-        .voucher-card h3 { font-size: 16px; color: var(--accent-green); margin-bottom: 4px; }
-        .voucher-code { font-family: monospace; font-size: 18px; color: var(--accent-gold); font-weight: bold; margin: 8px 0; letter-spacing: 1px; }
-
-        /* Roulette Styles (Embedded on Main) */
-        .roulette-container {
-            width: 100%;
-            max-width: 400px;
-            background: linear-gradient(135deg, var(--bg-header-2) 0%, var(--bg-header) 100%);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 15px;
-            text-align: center;
-            position: relative;
-            z-index: 1;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-        }
-        .roulette-wheel {
-            width: 90px;
-            height: 90px;
-            margin: 0 auto 10px;
-            border-radius: 50%;
-            background: radial-gradient(circle at 50% 35%, var(--bg-header-2), var(--bg-header));
-            border: 3px solid var(--accent-gold);
-            box-shadow: 0 0 20px rgba(232, 177, 58, 0.25), inset 0 4px 10px rgba(255, 255, 255, 0.1), inset 0 -6px 12px rgba(0, 0, 0, 0.4), 0 6px 14px rgba(0, 0, 0, 0.45);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            transition: transform 3s cubic-bezier(0.15, 0.9, 0.2, 1);
-        }
-        .roulette-result {
-            font-family: var(--font-display);
-            font-size: 16px;
-            letter-spacing: 0.3px;
-            color: var(--accent-gold);
-            margin-bottom: 10px;
-            min-height: 20px;
-        }
-        .timer-display {
-            font-size: 12px;
-            color: var(--text-muted);
-            margin-bottom: 8px;
-        }
-
-        /* Quick donate — маленькая ненавязчивая кнопка на главном экране */
-        .quick-donate-btn {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            z-index: 3;
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: rgba(232, 177, 58, 0.16);
-            border: 1px solid rgba(232, 177, 58, 0.45);
-            color: var(--accent-gold);
-            font-size: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            backdrop-filter: blur(2px);
-        }
-        .quick-donate-btn:active { transform: scale(0.92); }
-
-        .quick-donate-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.6);
-            z-index: 50;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .quick-donate-overlay.active { display: flex; }
-        .quick-donate-panel {
-            width: 100%;
-            max-width: 320px;
-            background: linear-gradient(135deg, var(--bg-header-2) 0%, var(--bg-header) 100%);
-            border: 1px solid var(--accent-gold);
-            border-radius: 16px;
-            padding: 16px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-        }
-        .quick-donate-panel h3 { font-size: 18px; color: var(--accent-gold); margin-bottom: 4px; text-align: center; }
-        .quick-donate-panel .sub { font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 12px; }
-        .quick-donate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-        .quick-donate-item {
-            background: var(--bg-header);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 10px 6px;
-            text-align: center;
-            cursor: pointer;
-            transition: filter 0.1s, transform 0.08s;
-        }
-        .quick-donate-item:active { transform: scale(0.96); filter: brightness(1.1); }
-        .quick-donate-item .stars { font-family: var(--font-display); font-size: 18px; color: var(--accent-gold); }
-        .quick-donate-item .coins { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
-        .quick-donate-close {
-            width: 100%;
-            padding: 8px;
-            background: none;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            color: var(--text-muted);
-            font-size: 12px;
-            cursor: pointer;
-        }
-
-        /* Navigation */
-        .nav-bar {
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            background: linear-gradient(0deg, var(--bg-header-2) 0%, var(--bg-header) 100%);
-            border-top: 2px solid var(--accent-gold);
-            box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.5);
-            padding: 8px 4px 12px;
-            flex-shrink: 0;
-            z-index: 2;
-        }
-        .nav-btn {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-size: 9px;
-            cursor: pointer;
-            flex: 1;
-            gap: 3px;
-            transition: color 0.2s;
-            padding: 0 1px;
-        }
-        .nav-btn .icon { font-size: 18px; }
-        .nav-btn.active { color: var(--accent-gold); font-weight: bold; }
-    
-
-        /* ARENA 2.1: original black/gold/red palette, premium tactile surfaces */
-        :root{
-            --bg-main:#0f0b09;--bg-header:#1c1510;--bg-header-2:#241a12;
-            --border-color:#493421;--text-main:#fff;--text-muted:#b1a089;
-            --accent-gold:#e8b13a;--accent-gold-bright:#ffd875;
-            --accent-primary:#d62839;--accent-primary-dark:#9d1525;
-            --accent-green:#34c759;--accent-red:#ff3b30;
-            --font-display:'Space Grotesk','Inter',sans-serif
-        }
-        *,*::before,*::after{box-sizing:border-box}
-        html{background:#0f0b09}
-        body{
-            height:100dvh;color:#fff;overscroll-behavior:none;
-            background:radial-gradient(ellipse 80% 35% at 50% 0%,rgba(223,147,48,.15),transparent 78%),
-            radial-gradient(ellipse 65% 40% at 85% 80%,rgba(160,29,41,.11),transparent 75%),#0f0b09;
-        }
-        body,button,input{font-family:'Manrope','Inter',sans-serif}
-        h2,h3,.level-badge,.balance-box{font-family:var(--font-display);letter-spacing:-.035em}
-        button{touch-action:manipulation}
-        button:focus-visible,input:focus-visible{outline:2px solid #ffd875;outline-offset:2px}
-        .header{
-            padding:12px 20px 15px;text-align:left;position:relative;z-index:5;
-            background:linear-gradient(180deg,rgba(38,26,18,.97),rgba(24,18,15,.96));
-            border-bottom:1px solid rgba(255,201,104,.24);
-            box-shadow:0 12px 35px rgba(0,0,0,.18);backdrop-filter:blur(18px)
-        }
-        .header::before{
-            content:'WRESTLER  /  ARENA';display:block;font-size:10px;
-            letter-spacing:.24em;font-weight:900;color:#e9b85f;margin-bottom:9px
-        }
-        .user-name{font-weight:700;letter-spacing:.01em;color:#b7a48e;font-size:11px}
-        .balance-box{font-size:clamp(30px,8vw,41px);font-weight:900;letter-spacing:-.055em;
-            line-height:1.2;text-shadow:0 2px 20px rgba(232,177,58,.16);
-            font-variant-numeric:tabular-nums
-        }
-        .content{scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#694824 transparent}
-        .view{padding:18px 16px 28px;align-items:stretch;min-height:100%;height:auto;gap:2px}
-        .view.active{display:flex;animation:view-appear .28s ease-out both}
-        @keyframes view-appear{from{opacity:.7;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-        .view>h2{font-weight:900!important;font-size:23px!important;letter-spacing:-.045em;margin-bottom:10px!important}
-        .view>p{line-height:1.55}
-        .list-container{max-width:540px;margin-inline:auto;width:100%;gap:12px}
-        .ref-banner,.card-item,.stat-card,.roulette-container,.sponsor-card,.voucher-card,
-        #battlePassBanner,.quick-donate-panel{
-            background:linear-gradient(155deg,#302217 0%,#201713 50%,#19120f 100%)!important;
-            border:1px solid rgba(255,196,99,.22)!important;
-            border-radius:22px!important;
-            box-shadow:0 17px 35px rgba(0,0,0,.34),
-              inset 0 1px 0 rgba(255,224,159,.11),
-              inset 0 -2px 0 rgba(0,0,0,.22)!important;
-        }
-        .ref-banner,.stat-card,.card-item{padding:18px!important}
-        .ref-banner,.roulette-container{width:100%;max-width:540px;margin-left:auto;margin-right:auto;margin-bottom:12px}
-        .ref-banner h2,.ref-banner h3,.card-info h3,.roulette-container h3{
-            color:#fff3d9!important;font-weight:850!important;letter-spacing:-.035em
-        }
-        .ref-banner p,.card-info p{line-height:1.55}
-        .ref-bonus-highlight,.cost{color:#ffdb87!important;font-weight:850}
-        .card-item{gap:12px;min-height:82px;transition:transform .23s,box-shadow .23s}
-        .card-item:active{transform:scale(.99)}
-        .action-btn{
-            position:relative;isolation:isolate;overflow:hidden;
-            border:1px solid #f15d67!important;
-            border-bottom:4px solid #741018!important;
-            border-radius:14px!important;min-height:45px;
-            padding:10px 16px;
-            background:linear-gradient(180deg,#f45a65 0%,#dd3045 43%,#aa182b 100%)!important;
-            color:#fff!important;font-weight:900!important;font-size:12px;
-            text-shadow:0 1px 1px rgba(65,7,11,.55);
-            box-shadow:0 5px 0 #6f111b,0 12px 21px rgba(123,9,23,.26),
-              inset 0 2px 0 rgba(255,255,255,.36),
-              inset 0 -2px 6px rgba(91,7,17,.22)!important;
-            transform:translateY(0);
-            transition:transform .14s ease,filter .2s,box-shadow .14s ease;
-            -webkit-tap-highlight-color:transparent
-        }
-        .action-btn::after{
-            content:'';position:absolute;inset:-65% auto -65% -80%;width:38%;
-            transform:skewX(-26deg);pointer-events:none;z-index:-1;
-            background:linear-gradient(90deg,transparent,rgba(255,255,255,.19),transparent);
-            transition:left .55s ease
-        }
-        .action-btn:active{transform:translateY(4px) scale(.985)!important;filter:brightness(1.08);
-            box-shadow:0 1px 0 #6f111b,0 5px 11px rgba(123,9,23,.24),inset 0 2px rgba(255,255,255,.25)!important;
-            border-bottom-width:2px!important
-        }
-        .action-btn:active::after{left:130%}
-        .action-btn.success-btn{
-            background:linear-gradient(180deg,#ffe9a8 0%,#f4c554 45%,#c88e23 100%)!important;
-            color:#2c1b06!important;text-shadow:0 1px rgba(255,245,192,.45);
-            border-color:#ffe3a0!important;border-bottom-color:#82551a!important;
-            box-shadow:0 5px 0 #754d17,0 12px 23px rgba(204,137,31,.23),
-              inset 0 2px rgba(255,255,255,.6),inset 0 -3px 7px rgba(125,75,9,.15)!important
-        }
-        .action-btn.success-btn:active{box-shadow:0 1px 0 #754d17,0 6px 14px rgba(204,137,31,.16)!important}
-        .action-btn:disabled{
-            background:linear-gradient(#3a3027,#2d241e)!important;color:#998a79!important;
-            border-color:#463a2b!important;border-bottom-color:#201a16!important;
-            box-shadow:none!important;transform:none!important;opacity:.75
-        }
-        .ref-input,input[type=number],input[type=text]{
-            background:#160f0d;color:#fff;border:1px solid #694c2d;border-radius:12px;min-height:44px;padding:10px
-        }
-        #main-view{padding-top:18px;align-items:center;gap:0;overflow-x:hidden;overflow-y:visible}
-        #main-view .bg-decor-grid{
-            background-image:linear-gradient(rgba(231,179,87,.045) 1px,transparent 1px),
-              linear-gradient(90deg,rgba(231,179,87,.045) 1px,transparent 1px);
-            background-size:32px 32px;mask-image:linear-gradient(#000,transparent 75%);
-            opacity:.65;pointer-events:none
-        }
-        #main-view .bg-decor-circle{
-            width:390px;height:390px;top:110px;
-            background:radial-gradient(circle,rgba(230,161,51,.25),transparent 70%);filter:blur(4px)
-        }
-        .arena-intro{width:100%;max-width:540px;position:relative;z-index:1;text-align:center;margin:5px auto 6px}
-        .arena-eyebrow{display:inline-flex;align-items:center;gap:7px;color:#ffd875;font-size:10px;letter-spacing:.21em;font-weight:900}
-        .arena-eyebrow::before{content:'';width:7px;height:7px;border-radius:50%;background:#ffbf55;box-shadow:0 0 13px #ffbf55;animation:live-pulse 2s infinite}
-        @keyframes live-pulse{50%{opacity:.45;box-shadow:0 0 3px #ffbf55}}
-        .arena-intro h1{font-family:var(--font-display);font-size:clamp(28px,8vw,38px);
-            font-weight:900;letter-spacing:-.07em;margin:9px 0 4px;line-height:1.05;
-            color:#fff4e3;text-shadow:0 5px 21px rgba(238,155,48,.2)
-        }
-        .arena-intro p{font-size:12px;color:#b9a68d;line-height:1.6}
-        #newsOptInDialog{box-sizing:border-box;width:min(calc(100% - 32px),390px);margin:auto;padding:20px;border-radius:18px;border:1px solid #876036;background:#201711;color:#fff3da}
-        #newsOptInDialog::backdrop{background:#0b0806aa}
-        #newsOptInDialog h2{font-size:18px;margin:0 0 8px}
-        #newsOptInDialog p,#newsProfileStatus{font-size:13px;line-height:1.5}
-        #newsOptInDialog .news-choice{display:flex;gap:10px;margin-top:12px}
-        #newsOptInDialog .news-choice button{flex:1;margin:0;font-size:12px}
-        #newsOptInDialog button:disabled,#newsProfileButton:disabled{opacity:.55}
-        #arenaNewsChannel{display:inline-block;margin:8px 0 0;padding:7px 14px;font-size:12px}
-        #arenaNewsChannel[hidden]{display:none}
-        #referralReleaseNotice{max-width:100%;box-sizing:border-box;margin:10px 0 3px;padding:10px 12px;border:1px solid #876036;border-radius:14px;background:#201711;text-align:left}
-        #referralReleaseNotice[hidden]{display:none}
-        #referralReleaseNotice strong{color:#ffdc91;font-size:13px}
-        #referralReleaseNotice button{margin:6px 0 0;font-size:12px}
-        #referralReleaseNotice .release-dismiss{float:right;color:#ffdc91;background:none;border:none;padding:0 6px;font-size:20px;line-height:1}
-
-        #main-view .clicker-wrapper{
-            order:1;width:100%;max-width:540px;margin:7px 0 12px;padding:12px 18px 15px;
-            background:linear-gradient(160deg,#352519,#211712 65%,#19110e);
-            border:1px solid rgba(255,207,128,.28);border-radius:30px;
-            box-shadow:0 24px 48px rgba(0,0,0,.37),inset 0 2px rgba(255,229,184,.09),
-                inset 0 -4px rgba(0,0,0,.17)
-        }
-        .level-badge{color:#ffdc91;font-weight:900;font-size:15px;margin:3px 0 18px}
-        .coin{
-            position:relative;width:min(53vw,225px);height:min(53vw,225px);min-width:170px;min-height:170px;
-            background:radial-gradient(circle at 40% 26%,rgba(255,249,200,.52),rgba(255,201,105,.13) 45%,rgba(148,80,19,.27) 75%);
-            border:3px solid #f7bf54;outline:8px solid rgba(246,185,77,.065);border-radius:50%;
-            box-shadow:0 0 0 2px rgba(255,242,184,.2),
-                0 0 40px rgba(246,167,37,.28),0 14px 0 #684019,0 25px 46px rgba(0,0,0,.44),
-                inset 0 5px 17px rgba(255,247,210,.35),inset 0 -12px 20px rgba(118,52,8,.3);
-            animation:arena-float 3.4s ease-in-out infinite;will-change:transform;
-            -webkit-tap-highlight-color:transparent
-        }
-        .coin::after{
-            content:'';pointer-events:none;position:absolute;inset:3px;border-radius:50%;
-            background:linear-gradient(140deg,rgba(255,255,255,.2),transparent 40%);opacity:.85
-        }
-        .coin img{width:100%;height:100%;object-fit:contain;position:relative;z-index:1}
-        .coin:active,.coin.impact{
-            animation:none;transform:scale(.92) translateY(5px);
-            box-shadow:0 0 0 2px rgba(255,242,184,.2),0 0 55px rgba(255,194,77,.55),
-            0 4px 0 #684019,0 10px 21px rgba(0,0,0,.4),inset 0 4px 13px rgba(255,247,210,.35)
-        }
-        @keyframes arena-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-        .coin-sub{font-family:'Manrope','Inter',sans-serif;font-weight:900;font-size:13px;color:#ffe0a0;margin-top:22px}
-        .xp-bar-container{width:min(100%,310px);height:10px;background:#130e0b;border:1px solid #75522d;margin-top:15px}
-        .xp-bar-fill{background:linear-gradient(90deg,#c92334,#f7bd56);border-radius:8px;box-shadow:0 0 12px rgba(235,169,51,.33)}
-        .xp-label{color:#b4a28b;font-weight:700;margin-top:6px}
-        #autoClickerBtn{margin-top:14px!important;padding:11px 18px!important}
-        #main-view #battlePassBanner{order:2;width:100%!important;max-width:540px!important;margin-bottom:12px!important;padding:19px!important}
-        #main-view #floatingCollectBanner{order:3;width:100%!important;max-width:540px!important}
-        #main-view .roulette-container{order:4;padding:20px;max-width:540px}
-        #main-view .roulette-wheel{
-            border-color:#f7bd56;background:radial-gradient(circle,#50331d,#1b1310);
-            box-shadow:0 0 30px rgba(241,177,60,.21),inset 0 7px 14px rgba(255,225,153,.1)
-        }
-        #main-view .arena-contest{order:5}
-        .quick-donate-btn{
-            top:16px;right:16px;left:auto;width:43px;height:43px;border-radius:14px;
-            background:linear-gradient(160deg,#48311d,#241914);
-            border:1px solid #c19246;color:#ffe098;
-            box-shadow:0 4px 0 #3b2715,0 10px 20px rgba(0,0,0,.35);
-            backdrop-filter:blur(10px);transition:transform .15s
-        }
-        .quick-donate-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #3b2715}
-        .nav-bar{
-            display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;
-            padding:9px 5px calc(9px + env(safe-area-inset-bottom,0px));
-            border-top:1px solid rgba(255,199,106,.26);
-            background:linear-gradient(180deg,rgba(40,27,20,.97),rgba(23,16,13,.98));
-            box-shadow:0 -15px 32px rgba(0,0,0,.33);backdrop-filter:blur(20px);z-index:6
-        }
-        .nav-btn{
-            padding:8px 1px 6px;border-radius:13px;min-width:0;line-height:1.15;gap:6px;
-            font-size:clamp(7px,1.9vw,10px);font-weight:800;
-            transition:background .2s,color .2s,transform .2s;
-        }
-        .nav-btn .icon{font-size:clamp(17px,4.7vw,22px);line-height:1.1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
-        .nav-btn.active{color:#ffe1a0;background:linear-gradient(180deg,rgba(231,168,58,.18),rgba(231,168,58,.055));box-shadow:inset 0 1px rgba(255,222,151,.22)}
-        .nav-btn:active{transform:scale(.94)}
-        .quick-donate-overlay{background:rgba(10,6,4,.82);backdrop-filter:blur(9px)}
-        .quick-donate-panel{padding:22px;border-radius:25px!important}
-        .quick-donate-item{background:linear-gradient(#35251b,#221812);border:1px solid #78522c;border-radius:14px}
-        #dailyBonusGrid{gap:4px!important}
-        .ref-stats-grid{gap:10px}
-        #adDiagnosticsResult{overflow-wrap:anywhere}
-        @media(min-width:700px){body{max-width:520px;margin:0 auto;border-left:1px solid #493421;border-right:1px solid #493421;box-shadow:0 0 90px rgba(0,0,0,.5)}}
-        @media(max-height:700px){.header{padding-top:8px;padding-bottom:9px}.arena-intro h1{font-size:28px}.coin{width:170px;height:170px}}
-        @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-
-    #training {width:100%;text-align:center;font-size:13px;line-height:1.5;margin:4px 0 8px}
-        #trainingText {font-weight:bold;color:#ffda85}
-        #training progress {display:block;width:100%;height:7px;accent-color:#ffbd49;margin:6px 0}
-        #training button,#freeReward {margin:4px 0 0;padding:9px 12px;font-size:13px}
-        #training [hidden],#freeReward[hidden]{display:none!important}
-        #freeReward {width:100%;margin-top:10px}
-        #coinBtn {touch-action:manipulation}
-
-        .gemLink,#gems button{color:#d6f6ff;border:1px solid #47738e;background:#162f46;font-family:inherit;padding:10px;border-radius:12px;cursor:pointer}
-        .gemLink{font-weight:800;font-size:13px}
-        .header .gemLink{position:absolute;right:12px;top:7px;padding:7px 10px}
-        .header .user-name{max-width:58%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-        #gems{margin:auto;width:min(94vw,445px);max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;padding:0 15px 18px;color:#edf7ff;border:1px solid #42718d;border-radius:22px;background:radial-gradient(ellipse at top right,#184568,transparent 42%),#0b1725}
-        #gems::backdrop{background:#04080dc9}
-        #gems header,#gems .gemRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
-        #gems header{position:sticky;top:0;background:#0d1e30;z-index:1;padding:12px 15px;margin:0 -15px}
-        #gems h3{font-size:16px;margin:16px 0 8px;color:#a1e4ff}
-        #gems p,#gems small{display:block;color:#bcd0e5;line-height:1.5;font-size:12px;margin:6px 0;overflow-wrap:anywhere}
-        #gems .gemRow{padding:10px 0;border-bottom:1px solid #294257;font-size:13px;line-height:1.45}
-        #gems button{font-size:13px;font-weight:700;min-height:40px;flex-shrink:0}
-        #gems button:disabled{opacity:.6}
-        #gems #packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-        #gems #packs button{background:linear-gradient(135deg,#173951,#11243a);padding:13px 6px}
-        #packs b{display:block;color:#ffda84;margin-top:5px}
-        #gems #gemNote{color:#ffda84;position:sticky;top:63px;background:#0d1e30;z-index:1} #gems #gemNote:not(:empty){padding:8px}
-        #gems a{color:#93dfff}
-        .wear-spark #username:before{content:'✨ '}
-        .wear-frame #profile-view .list-container{border:2px solid #7ccfff;padding:8px;border-radius:22px;box-shadow:0 0 18px #6dbbff50}
-        .wear-arena #main-view .clicker-wrapper{background:radial-gradient(ellipse at 50% 40%,#235986,#151234 62%,#080c21);border-color:#7074db}
-        .wear-belt #coinBtn:before{position:absolute;content:'★  WC  ★';bottom:4%;left:20%;width:60%;text-align:center;border:3px double #ffe884;background:linear-gradient(#fff39a,#d58a18);border-radius:35%;color:#572601;z-index:3;font-weight:900;letter-spacing:2px;padding:4px 0;pointer-events:none}
-        .wear-strike #coinBtn.impact:after{z-index:4;content:'⚡';font-size:60px;text-align:center;animation:shock .15s ease-out;background:#85eaff50}
-        @keyframes shock{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(1.2)}}
-        #maskedHero,.wear-hero #characterImg{display:none}
-        .wear-hero #maskedHero{display:block;width:100%;height:100%;position:relative;z-index:1;pointer-events:none}
-        .wear-vip #username:after,.wear-vip #profileName:after{content:'  👑 VIP';color:#ffd763}
-        .wear-vip #levelBadge{background:#50310d;box-shadow:0 0 18px #ffbd4188}
-        .wear-pass #levelBadge:before{content:'🎖 '}
-    </style>
+    <meta name="theme-color" content="#070f22">
+    <link rel="preload" as="image" href="/arena/ring.webp">
+    <link rel="preload" as="image" href="/arena/f1.webp">
+    <link rel="stylesheet" href="/arena/arena.css">
 </head>
 <body>
 
-    <!-- Header -->
-    <div class="header">
-        <button type="button" class="gemLink" onclick="app.openGems()">💎 <span id="gemBalance">…</span> ＋</button>
-        <div class="user-name" id="username">Միացում...</div>
-        <div class="balance-box"><span id="score">0</span> 💰</div>
-    </div>
-
+    <header class="header">
+      <button class="identity" onclick="app.switchView('profile')"><span class="avatar"><img id="portrait" src="/arena/f1.webp" alt=""></span>
+        <span class="who"><strong id="username">Խաղացող</strong><small id="levelBadge">Մակարդակ 1</small></span></button>
+      <button class="crystals" onclick="app.openGems()" aria-label="Ադամանդների խանութ"><svg aria-hidden="true" class="ico i-gem" viewBox="0 0 24 24"><path d="M2 9l5-6h10l5 6-10 12L2 9ZM2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span id="gemBalance">0</span><b>+</b></button>
+      <button id="walletBtn" aria-label="Գումարի հանում" onclick="app.switchView('business')"><svg aria-hidden="true" class="ico i-wallet" viewBox="0 0 24 24"><path d="M20 8V5a2 2 0 0 0-2-2L5 5a3 3 0 0 0-2 3v10a3 3 0 0 0 3 3h14V8H5M21 12h-5a2 2 0 0 0 0 4h5z"/></svg></button>
+    </header>
     <!-- Content Area -->
     <div class="content">
 
         <!-- 1. Shop -->
         <div id="shop-view" class="view">
-            <button type="button" class="gemLink" style="margin:0 0 15px" onclick="app.openGems()">💎 Ադամանդների խանութ →</button>
-            <h2 style="margin-bottom: 4px; font-size: 18px;">🛒 Բարելավումների խանութ</h2>
+            <div class="stores"><button class="shortcut" onclick="app.openGems()"><svg aria-hidden="true" class="ico i-gem" viewBox="0 0 24 24"><path d="M2 9l5-6h10l5 6-10 12L2 9ZM2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg>Ադամանդներ</button>
+              <button class="shortcut" onclick="app.switchView('businesses')"><svg aria-hidden="true" class="ico i-building" viewBox="0 0 24 24"><path d="M2 21h20M5 21V4h9v17m0-13h5v13M9 8h1m-1 4h1m-1 4h1"/></svg>Բիզնեսներ</button></div>
+            <h2 style="margin-bottom: 4px; font-size: 18px;">Բարելավումների խանութ</h2>
             <p style="margin-bottom: 15px; font-size: 12px; color: var(--accent-red);">Առավելագույն ուժը՝ մինչև 750 միավոր մեկ սեղմման համար</p>
 
             <div class="list-container">
@@ -798,9 +49,14 @@
         </div>
 
         <!-- 2. Referrals -->
-        <div id="referrals-view" class="view">
+        <div id="referrals-view" class="view"><aside id="referralReleaseNotice" aria-label="Նորություն" hidden>
+                <button class="release-dismiss" type="button" aria-label="Փակել" onclick="app.dismissReferralNotice()">×</button>
+                <strong>Ընկերներին հրավիրելն ավելի հեշտ է</strong>
+                <p>Ուղարկի՛ր քո հղումը։ Երբ ընկերդ առաջին անգամ խաղ մտնի այդ հղումով, հրավերը կգրանցվի ավտոմատ՝ առանց ID մուտքագրելու։ Հավաքի՛ր խաղային մետաղադրամներն ավելի արագ։ Դուրսբերման պայմանները չեն փոխվել։</p>
+
+            </aside>
             <div class="ref-banner">
-                <h2>🤝 Հրավիրե՛ք ընկերներին</h2>
+                <h2>Հրավիրե՛ք ընկերներին</h2>
                 <p>Յուրաքանչյուր հրավիրված ընկերոջ համար ստացե՛ք <span class="ref-bonus-highlight">+10,000 💰</span></p>
                 <p>Ինչպես նաև նրանց վաստակի <span class="ref-bonus-highlight">10%-ը</span>:</p>
             </div>
@@ -846,8 +102,8 @@
         </div>
 
         <!-- 2.5 Businesses View -->
-        <div id="businesses-view" class="view">
-            <h2 style="margin-bottom: 4px; font-size: 18px;">🏢 Բիզնեսներ</h2>
+        <div id="businesses-view" class="view"><button class="back" onclick="app.switchView('shop')">← Խանութ</button>
+            <h2 style="margin-bottom: 4px; font-size: 18px;">Բիզնեսներ</h2>
             <p style="margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Ընթացիկ եկամուտը՝ <span id="businessIncomeDisplay" style="color: var(--accent-gold); font-weight: bold;">0 💰/ժ</span></p>
             <p style="margin-bottom: 15px; font-size: 11px; color: var(--accent-red);">⚠️ Եկամուտը կուտակվում է առավելագույնը 3 ժամ անգործության դեպքում</p>
 
@@ -859,80 +115,44 @@
             <div class="list-container" id="businessesList">Բեռնվում է...</div>
         </div>
 
-        <!-- 3. Main (Clicker + Roulette) -->
         <div id="main-view" class="view active">
-            <div class="arena-intro"><div class="arena-eyebrow">THE ARENA IS LIVE</div><h1>ԴԱՐՁԻՐ ԼԵԳԵՆԴ</h1><p>Սեղմիր, ուժեղացիր ու բարձրացիր մինչև գագաթ</p><button type="button" class="action-btn" id="arenaNewsChannel" hidden onclick="app.openChannel()">🏆 Մրցույթներ և նորություններ</button>
-            <aside id="referralReleaseNotice" aria-label="Նորություն" hidden>
-                <button class="release-dismiss" type="button" aria-label="Փակել" onclick="app.dismissReferralNotice()">×</button>
-                <strong>🤝 Ընկերներին հրավիրելն ավելի հեշտ է</strong>
-                <p>Ուղարկի՛ր քո հղումը։ Երբ ընկերդ առաջին անգամ խաղ մտնի այդ հղումով, հրավերը կգրանցվի ավտոմատ՝ առանց ID մուտքագրելու։ Հավաքի՛ր խաղային մետաղադրամներն ավելի արագ։ Դուրսբերման պայմանները չեն փոխվել։</p>
-                <button class="action-btn success-btn" type="button" onclick="app.switchView('referrals', document.getElementById('navReferralsBtn'))">Բացել «Ընկերներ» բաժինը</button>
-            </aside>
+          <section class="stadium">
+            <div class="balance-box"><span class="goldCoin" aria-hidden="true">W</span><span id="score">0</span></div>
+            <div class="power"><svg aria-hidden="true" class="ico i-bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7l1-7Z"/></svg><span id="powerLabel">+1 մեկ սեղմման համար</span></div>
+            <button class="coin" type="button" id="coinBtn" aria-label="Մարզել ըմբիշին">
+              <img id="characterImg" src="/arena/f1.webp" draggable="false" alt="">
+              <img id="maskedHero" src="/arena/f6.webp" draggable="false" alt="">
+              <span class="belt">★ WC ★</span>
+            </button>
+            <span id="tapHint">Սեղմի՛ր ըմբիշին</span>
+          </section>
+          <section class="command">
+            <div class="labels"><span id="stageName">Մանկություն</span><span id="xpLabel">0 / 50 XP</span></div>
+            <div class="xp-bar-container"><div id="xpBarFill"></div></div>
+            <div id="training">
+              <div id="trainingText">50 հարված • 20 վայրկյան</div>
+              <progress id="roundProgress" max="50" value="0" aria-label="Հարվածներ"></progress>
+              <div class="controls">
+                <button class="action-btn" id="fight" onclick="app.startRound()" disabled>Մենամարտ</button>
+                <button class="action-btn" id="autoClickerBtn" onclick="app.toggleAutoClicker()">Ավտոսեղմում</button>
+              </div>
+              <button id="challenge" class="action-btn" onclick="app.challengeFriend()" hidden>Մարտահրավեր նետել ընկերոջը</button>
             </div>
-            <div class="bg-decor-grid"></div>
-            <div class="bg-decor-circle"></div>
-
-            <!-- Direct coin purchases are paused. -->
-
-            <div id="battlePassBanner" style="width:100%; max-width:400px; position:relative; z-index:1; margin-bottom:15px; background: linear-gradient(135deg, var(--bg-header-2) 0%, var(--bg-header) 100%); border: 1px solid var(--accent-primary); border-radius: 16px; padding: 14px 16px; cursor:pointer;" onclick="app.switchView('battlepass', null)">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <h3 style="font-size:16px; color:var(--accent-gold); margin:0;">🎖 Մարտական անցագիր</h3>
-                    <span id="bpLevelLabel" style="font-size:12px; color: var(--text-muted);">Մակարդակ 0/100</span>
-                </div>
-                <div style="background:#0c0906; border-radius:8px; height:8px; overflow:hidden;">
-                    <div id="bpProgressFill" style="height:100%; width:0%; background:linear-gradient(90deg,var(--accent-primary),var(--accent-gold)); transition: width .3s;"></div>
-                </div>
-            </div>
-
+            <button id="freeReward" hidden class="action-btn" onclick="app.takeFreeReward()">Ստանալ</button>
+            <button id="battlePassBanner" onclick="app.switchView('battlepass')"><svg aria-hidden="true" class="ico i-cup" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0V3ZM6 5H2c0 5 1 7 5 7M18 5h4c0 5-1 7-5 7M12 15v5M7 21h10"/></svg>
+              <span class="season"><strong>Մարտական անցագիր</strong><small id="bpLevelLabel">Մակարդակ 0/100</small>
+                <span class="passRail"><span id="bpProgressFill"></span></span></span><svg aria-hidden="true" class="ico i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
             <div id="floatingCollectBanner" style="display: none; width:100%; max-width:400px; position:relative; z-index:1; margin-bottom:15px; background: linear-gradient(135deg, #0a2c1e 0%, var(--bg-header) 100%); border: 1px solid var(--accent-green); border-radius: 16px; padding: 14px 16px; text-align:center;">
-                <p style="font-size:13px; color: var(--text-muted); margin-bottom:8px;">🏢 Ձեր բիզնեսները վաստակել են <span id="floatingCollectAmount" style="color: var(--accent-green); font-weight:bold;">0</span> 💰</p>
+                <p style="font-size:13px; color: var(--text-muted); margin-bottom:8px;">Ձեր բիզնեսները վաստակել են <span id="floatingCollectAmount" style="color: var(--accent-green); font-weight:bold;">0</span> 💰</p>
                 <button class="action-btn success-btn" style="width:100%; margin:0; padding:10px;" onclick="app.collectBusinessIncome()">Հավաքել</button>
             </div>
 
-            <div class="clicker-wrapper">
-                <button id="freeReward" type="button" hidden class="action-btn success-btn" onclick="app.takeFreeReward()">Ստանալ</button>
-                <div class="level-badge" id="levelBadge">Մակարդակ 1 · Մանկություն</div>
-                <div id="training">
-                    <div id="trainingText">Մարզում · 50 հարված 20 վայրկյանում</div>
-                    <progress id="roundProgress" max="50" value="0" aria-label="Հարվածներ"></progress>
-                    <button class="action-btn" id="fight" type="button" onclick="app.startRound()" disabled>Սկսել մենամարտը</button>
-                    <button class="action-btn" id="challenge" type="button" onclick="app.challengeFriend()" hidden>Մարտահրավեր նետել ընկերոջը</button>
-                </div>
-                <div class="coin" id="coinBtn">
-                    <svg id="maskedHero" viewBox="0 0 200 200" role="img" aria-label="Կապույտ մարտիկ">
-                      <defs><linearGradient id="blueMask" x2="1" y2="1"><stop stop-color="#49daff"/><stop offset=".46" stop-color="#1867d3"/><stop offset="1" stop-color="#15235d"/></linearGradient></defs>
-                      <g stroke="#111a35" stroke-width="5" stroke-linejoin="round">
-                      <path fill="#ef995a" d="M26 159Q17 123 54 108L83 97H117L146 108Q183 123 174 159L146 175H54Z"/>
-                      <path fill="url(#blueMask)" d="M46 168L60 107L75 103Q100 168 125 103L140 107L154 168Q100 206 46 168Z"/>
-                      <path fill="url(#blueMask)" d="M54 55Q53 10 100 10Q147 10 146 55L139 94Q100 140 61 94Z"/>
-                      <path fill="#ffda64" stroke="none" d="M72 22L100 37L128 22L100 67Z"/>
-                      <path fill="white" d="M62 54L92 65Q77 87 62 54ZM138 54L108 65Q123 87 138 54Z"/>
-                      <path fill="#ffb878" d="M81 94Q100 80 119 94Q100 116 81 94Z"/>
-                      <path fill="#ffb878" d="M22 125L42 115L63 132L56 157L27 159L16 142ZM178 125L158 115L137 132L144 157L173 159L184 142Z"/>
-                      <path stroke="#fff2a1" stroke-width="4" d="M30 137L36 145M43 131L49 139M170 137L164 145M157 131L151 139"/>
-                      </g></svg>
-                    <img id="characterImg" src="stage1-childhood.png" alt="character">
-                </div>
-                <span class="coin-sub" id="powerLabel">+1 մեկ սեղմման համար</span>
-                <div class="xp-bar-container">
-                    <div class="xp-bar-fill" id="xpBarFill"></div>
-                </div>
-                <div class="xp-label" id="xpLabel">0 / 50 XP</div>
-                <button class="action-btn" id="autoClickerBtn" style="margin: 10px 0 0 0; padding: 8px 16px;" onclick="app.toggleAutoClicker()">🤖 Միացնել ավտոսեղմումը</button>
-            </div>
 
-            <div class="roulette-container">
-                <h3 style="font-size: 15px; margin-bottom: 8px;">🎰 Ամենօրյա անիվ</h3>
-                <div class="roulette-wheel" id="rouletteWheel">🎁</div>
-                <div class="roulette-result" id="rouletteResult">Փորձե՛ք ձեր բախտը</div>
-                <div class="timer-display" id="rouletteTimer">Ստուգվում է հասանելիությունը...</div>
-                <button class="action-btn success-btn" id="spinBtn" onclick="app.spinRoulette()" style="width: 100%; padding: 10px; font-size: 13px;" disabled>Պտտել</button>
-            </div>
+          </section>
         </div>
-
         <!-- 4. Withdrawal View (Գումարի հանում) -->
-        <div id="business-view" class="view">
-            <h2 style="margin-bottom: 4px; font-size: 18px;">💸 Գումարի հանում</h2>
+        <div id="business-view" class="view"><button class="back" onclick="app.switchView('main')">← Արենա</button>
+            <h2>Գումարի հանում</h2><p class="walletTotal" id="cashTotal"></p>
 
             <div class="ref-banner" style="text-align: left; padding: 14px 16px;">
                 <p style="font-size: 13px; margin-bottom: 4px;">Փոխարժեք՝ <span class="ref-bonus-highlight">250,000,000 💰 = 2,500 ֏</span></p>
@@ -966,36 +186,42 @@
 
         <!-- 5. Bonuses View -->
         <div id="bonuses-view" class="view">
-            <h2 style="margin-bottom: 15px; font-size: 18px;">🎁 Բոնուսներ</h2>
+            <h2 style="margin-bottom: 15px; font-size: 18px;">Բոնուսներ</h2><button type="button" class="action-btn" id="arenaNewsChannel" hidden onclick="app.openChannel()">Մրցույթներ և նորություններ</button><div class="roulette-container">
+                <h3 style="font-size: 15px; margin-bottom: 8px;">Ամենօրյա անիվ</h3>
+                <div class="roulette-wheel" id="rouletteWheel"><svg aria-hidden="true" class="ico i-star" viewBox="0 0 24 24"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg></div>
+                <div class="roulette-result" id="rouletteResult">Փորձե՛ք ձեր բախտը</div>
+                <div class="timer-display" id="rouletteTimer">Ստուգվում է հասանելիությունը...</div>
+                <button class="action-btn success-btn" id="spinBtn" onclick="app.spinRoulette()" style="width: 100%; padding: 10px; font-size: 13px;" disabled>Պտտել</button>
+            </div>
 
 
 
 
             <div class="ref-banner" style="text-align: left; padding: 16px;">
-                <h3 style="font-size: 15px; margin-bottom: 10px;">📅 Ամենօրյա բոնուս</h3>
+                <h3 style="font-size: 15px; margin-bottom: 10px;">Ամենօրյա բոնուս</h3>
                 <div id="dailyBonusGrid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 12px;"></div>
                 <button class="action-btn success-btn" id="dailyBonusBtn" style="width: 100%; margin: 0; padding: 12px;" onclick="app.claimDailyBonus()">Ստանալ</button>
                 <p id="dailyBonusMsg" style="font-size: 11px; color: var(--text-muted); margin-top: 8px; text-align: center;"></p>
             </div>
 
             <div class="ref-banner" style="text-align: left; padding: 16px;">
-                <h3 style="font-size: 15px; margin-bottom: 6px;">🎬 Դիտիր գովազդ</h3>
+                <h3 style="font-size: 15px; margin-bottom: 6px;">Դիտիր գովազդ</h3>
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Յուրաքանչյուր դիտման համար՝ <span class="ref-bonus-highlight">+30,000 💰</span></p>
                 <button class="action-btn success-btn" id="watchAdBtn" style="width: 100%; margin: 0; padding: 12px;" onclick="app.watchAdForCoins()">Դիտել գովազդ</button>
                 <p id="watchAdMsg" style="font-size: 11px; color: var(--text-muted); margin-top: 8px; text-align: center;"></p>
             </div>
 
             <div class="ref-banner" style="text-align: left; padding: 16px;">
-                <h3 style="font-size: 15px; margin-bottom: 6px;">🎯 Անցիր հատուկ առաջարկին</h3>
+                <h3 style="font-size: 15px; margin-bottom: 6px;">Անցիր հատուկ առաջարկին</h3>
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Անցման համար՝ <span class="ref-bonus-highlight">+30,000 💰</span></p>
                 <button class="action-btn success-btn" id="popupRewardBtn" style="width: 100%; margin: 0; padding: 12px;" onclick="app.claimPopupReward()">Ստանալ</button>
                 <p id="popupRewardMsg" style="font-size: 11px; color: var(--text-muted); margin-top: 8px; text-align: center;"></p>
             </div>
 
             <div class="ref-banner" style="text-align: left; padding: 16px;">
-                <h3 style="font-size: 15px; margin-bottom: 6px;">📢 Բաժանորդագրվիր մեր ալիքին</h3>
+                <h3 style="font-size: 15px; margin-bottom: 6px;">Բաժանորդագրվիր մեր ալիքին</h3>
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Ստացիր <span class="ref-bonus-highlight">+300,000 💰</span> բաժանորդագրության համար (մեկանգամյա)</p>
-                <button class="action-btn" style="width: 100%; margin: 0 0 8px 0; padding: 10px;" id="bonusNewsChannel" type="button" disabled onclick="app.openChannel()">📢 Բացել ալիքը</button>
+                <button class="action-btn" style="width: 100%; margin: 0 0 8px 0; padding: 10px;" id="bonusNewsChannel" type="button" disabled onclick="app.openChannel()">Բացել ալիքը</button>
                 <button class="action-btn success-btn" id="channelBonusBtn" disabled style="width: 100%; margin: 0; padding: 12px;" onclick="app.claimChannelBonus()">✅ Ստուգել և ստանալ</button>
                 <p id="channelBonusMsg" style="font-size: 11px; color: var(--text-muted); margin-top: 8px; text-align: center;"></p>
             </div>
@@ -1003,8 +229,9 @@
 
         <!-- 5. Profile View -->
         <div id="profile-view" class="view">
+            <button class="shortcut" onclick="app.switchView('business')"><svg aria-hidden="true" class="ico i-wallet" viewBox="0 0 24 24"><path d="M20 8V5a2 2 0 0 0-2-2L5 5a3 3 0 0 0-2 3v10a3 3 0 0 0 3 3h14V8H5M21 12h-5a2 2 0 0 0 0 4h5z"/></svg>Գումարի հանում<svg aria-hidden="true" class="ico i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
             <button type="button" class="gemLink" style="margin:0 0 15px" onclick="app.openGems()">💎 <span id="profileGems">0</span> · Իմ հավաքածուն</button>
-            <h2 style="font-size: 18px; margin-bottom: 15px; color: #fff;">👤 Հաշվի կարգավիճակ</h2>
+            <h2 style="font-size: 18px; margin-bottom: 15px; color: #fff;">Հաշվի կարգավիճակ</h2>
             <div class="list-container">
                 <div class="card-item"><div class="card-info"><h3>Խաղացողի անունը</h3><p id="profileName">Բեռնվում է...</p></div></div>
                 <div class="card-item"><div class="card-info"><h3>Telegram ID</h3><p id="profileId">Բեռնվում է...</p></div></div>
@@ -1015,18 +242,18 @@
                 <div class="card-item"><div class="card-info"><h3>Հրավիրվածների քանակը</h3><p id="profileRefCount">0</p></div></div>
             </div>
             <div class="ref-banner" style="text-align:left;padding:14px;">
-                <h3>🔔 Telegram-ի ծանուցումներ</h3>
+                <h3>Telegram-ի ծանուցումներ</h3>
                 <p id="newsProfileStatus" role="status">Բեռնվում է…</p>
                 <button class="action-btn" id="newsProfileButton" type="button" style="margin:8px 0 0;" disabled onclick="app.setNewsPreference(!app.newsPreference?.enabled)">Փոխել</button>
             </div>
-        <div class="ref-banner" id="adDiagnosticsPanel" style="text-align:left; padding:14px; margin:12px 16px; border:1px solid rgba(255,215,0,.3);">
-          <h3 style="font-size:14px; margin-bottom:8px;">🛠 Проверка рекламы / Գովազդի ստուգում</h3>
-          <p id="adDiagnosticsResult" style="font-size:12px; line-height:1.6; white-space:pre-line;">Нажми «Проверить Monetag»</p>
-          <button type="button" class="action-btn" style="width:100%;padding:10px;margin-top:8px;" onclick="runAdDiagnostics()">🔍 Проверить Monetag</button>
-          <p style="font-size:11px;opacity:.7;margin-top:6px;">Диагностика не начисляет монеты.</p>
-        </div>
+        <details class="ref-banner" id="adDiagnosticsPanel" style="text-align:left; padding:14px; margin:12px 16px; border:1px solid rgba(255,215,0,.3);">
+          <summary>Գովազդի ստուգում</summary>
+          <p id="adDiagnosticsResult" style="font-size:12px; line-height:1.6; white-space:pre-line;">Սեղմեք ստուգման կոճակը։</p>
+          <button type="button" class="action-btn" style="width:100%;padding:10px;margin-top:8px;" onclick="runAdDiagnostics()">Ստուգել Monetag</button>
+          <p style="font-size:11px;opacity:.7;margin-top:6px;">Ստուգման համար մետաղադրամներ չեն տրվում։</p>
+        </details>
             <button class="action-btn" style="width: 100%; max-width: 400px; padding: 12px; margin-top: 5px;" onclick="app.openSupport()">
-                📜 Կանոններ և աջակցություն
+                Կանոններ և աջակցություն
             </button>
         </div>
 
@@ -1034,14 +261,14 @@
         <div id="battlepass-view" class="view">
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
                 <button class="action-btn" style="margin:0; padding:8px 12px;" onclick="app.switchView('main', document.getElementById('navMainBtn'))">← Ետ</button>
-                <h2 style="font-size: 20px; margin: 0; color: var(--accent-gold);">🎖 Մարտական անցագիր</h2>
+                <h2 style="font-size: 20px; margin: 0; color: var(--accent-gold);">Մարտական անցագիր</h2>
             </div>
             <p id="bpSeasonTimer" style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px;">Սեզոնը մնում է հաշվարկվում...</p>
 
             <div id="bpPremiumBanner" class="ref-banner" style="text-align:center; padding:14px; margin-bottom:12px; border-color:var(--accent-primary);">
                 <p id="bpPremiumStatus" style="font-size:13px; margin-bottom:8px;">Պրեմիում գիծը կողպված է</p>
                 <button class="action-btn success-btn" id="bpBuyPremiumBtn" style="width:100%; margin:0; padding:10px;" onclick="app.buyPremiumPass()">
-                    🎖 Ակտիվացնել Պրեմիում 💎 <span id="bpPremiumPriceLabel">500</span>
+                    Ակտիվացնել Պրեմիում 💎 <span id="bpPremiumPriceLabel">500</span>
                 </button>
             </div>
 
@@ -1050,33 +277,9 @@
 
     </div>
 
-    <!-- Navigation -->
-    <div class="nav-bar">
-        <button class="nav-btn" onclick="app.switchView('shop', this)">
-            <span class="icon">🛒</span><span>Խանութ</span>
-        </button>
-        <button class="nav-btn" id="navReferralsBtn" onclick="app.switchView('referrals', this)">
-            <span class="icon">👥</span><span>Ընկերներ</span>
-        </button>
-        <button class="nav-btn" onclick="app.switchView('businesses', this)">
-            <span class="icon">🏢</span><span>Բիզնեսներ</span>
-        </button>
-        <button class="nav-btn active" id="navMainBtn" onclick="app.switchView('main', this)">
-            <span class="icon">🪙</span><span>Գլխավոր</span>
-        </button>
-        <button class="nav-btn" onclick="app.switchView('business', this)">
-            <span class="icon">💸</span><span>Հանել</span>
-        </button>
-        <button class="nav-btn" onclick="app.switchView('bonuses', this)">
-            <span class="icon">🎁</span><span>Բոնուսներ</span>
-        </button>
-        <button class="nav-btn" onclick="app.switchView('profile', this)">
-            <span class="icon">👤</span><span>Անձնական</span>
-        </button>
-    </div>
-
+<nav class="nav-bar" aria-label="Բաժիններ"><button class="nav-btn" id="navShopBtn" data-tab="shop" onclick="app.switchView('shop',this)"><span><svg aria-hidden="true" class="ico i-shop" viewBox="0 0 24 24"><path d="M4 7h16l1 14H3L4 7ZM8 10V6a4 4 0 0 1 8 0v4"/></svg></span>Խանութ</button><button class="nav-btn" id="navReferralsBtn" data-tab="referrals" onclick="app.switchView('referrals',this)"><span><svg aria-hidden="true" class="ico i-friends" viewBox="0 0 24 24"><path d="M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17 3a4 4 0 0 1 0 7.5M19 14a5 5 0 0 1 3 5v2"/></svg></span>Ընկերներ</button><button class="nav-btn active" id="navMainBtn" data-tab="main" onclick="app.switchView('main',this)"><span><svg aria-hidden="true" class="ico i-main" viewBox="0 0 24 24"><path d="m12 2 9 4v6c0 5-6 9-9 10-3-1-9-5-9-10V6l9-4ZM14 6l-6 7h5l-2 5 6-8h-5l2-4"/></svg></span>Արենա</button><button class="nav-btn" id="navBonusesBtn" data-tab="bonuses" onclick="app.switchView('bonuses',this)"><span><svg aria-hidden="true" class="ico i-bonus" viewBox="0 0 24 24"><path d="M3 11v10h18V11M2 7h20v4H2zM12 7v14M12 7C2 7 5-3 12 7ZM12 7c10 0 7-10 0 0Z"/></svg></span>Բոնուսներ</button><button class="nav-btn" id="navProfileBtn" data-tab="profile" onclick="app.switchView('profile',this)"><span><svg aria-hidden="true" class="ico i-person" viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM3 22c0-10 18-10 18 0"/></svg></span>Պրոֆիլ</button></nav>
     <dialog id="newsOptInDialog" aria-labelledby="newsOptInTitle">
-        <h2 id="newsOptInTitle">🔔 Ցանկանո՞ւմ ես ծանուցումներ ստանալ։</h2>
+        <h2 id="newsOptInTitle">Ցանկանո՞ւմ ես ծանուցումներ ստանալ։</h2>
         <p>Բոտը քեզ կտեղեկացնի մրցույթների, նորությունների և բոնուսների մասին։ Կարող ես ցանկացած պահի անջատել «Անձնական» բաժնում։</p>
         <div class="news-choice">
             <button type="button" class="action-btn" onclick="app.setNewsPreference(false)">Ոչ, շնորհակալություն</button>
@@ -1085,7 +288,7 @@
         <p id="newsOptInStatus" role="status"></p>
     </dialog>
     <dialog id="gems" aria-labelledby="gemTitle">
-      <header><strong id="gemTitle">💎 <span id="walletGems">0</span></strong>
+      <header><strong id="gemTitle"><svg aria-hidden="true" class="ico i-gem" viewBox="0 0 24 24"><path d="M2 9l5-6h10l5 6-10 12L2 9ZM2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg> <span id="walletGems">0</span></strong>
         <button onclick="app.refreshGems()" aria-label="Թարմացնել">↻</button>
         <button onclick="this.closest('dialog').close()">Փակել</button></header>
       <p>Ադամանդները միայն խաղի խանութի համար են։ Դրանք հնարավոր չէ կանխիկացնել կամ փոխանակել մետաղադրամների հետ։ Գնումները չեն ավելացնում վաստակը։</p>
@@ -1106,7 +309,7 @@
 
         // Monetag automatic In-App Interstitial is managed exclusively by data-auto.
         // Do not call preload on startup: it can compete for inventory with auto display.
-        
+
         // Экранирует HTML-спецсимволы — защита от вставки чужого вредоносного кода
         // через имя пользователя Telegram (например, если кто-то поставит себе имя со скриптом)
         function escapeHtml(str) {
@@ -1136,11 +339,11 @@
             return { level, xpIntoLevel, needForNext };
         }
         const CHARACTER_STAGES = [
-            { maxLevel: 20, file: 'stage1-childhood.png', name: 'Մանկություն' },
-            { maxLevel: 40, file: 'stage2-teen.png', name: 'Դեռահաս' },
-            { maxLevel: 60, file: 'stage3-youth.png', name: 'Երիտասարդություն' },
-            { maxLevel: 80, file: 'stage4-adult.png', name: 'Հասունություն' },
-            { maxLevel: 100, file: 'stage5-champion.png', name: 'Չեմպիոն' }
+            { maxLevel: 20, file: '/arena/f1.webp', name: 'Մանկություն' },
+            { maxLevel: 40, file: '/arena/f2.webp', name: 'Դեռահաս' },
+            { maxLevel: 60, file: '/arena/f3.webp', name: 'Երիտասարդություն' },
+            { maxLevel: 80, file: '/arena/f4.webp', name: 'Հասունություն' },
+            { maxLevel: 100, file: '/arena/f5.webp', name: 'Չեմպիոն' }
         ];
         function getCharacterStage(level) {
             return CHARACTER_STAGES.find(s => level <= s.maxLevel) || CHARACTER_STAGES[CHARACTER_STAGES.length - 1];
@@ -1178,6 +381,7 @@
             init() {
                 this.tg.expand();
                 this.tg.ready();
+                try {this.tg.setHeaderColor?.('#070f22');this.tg.setBackgroundColor?.('#070f22');}catch {}
                 this.showReferralNotice();
 
                 const tgUser = this.tg.initDataUnsafe?.user;
@@ -1280,6 +484,7 @@
 
                 document.getElementById('score').innerText = this.state.score.toLocaleString();
                 this.updateShopUI();
+                this.renderCashTotal();
                 this.updateCharacterUI();
                 this.renderDailyBonus();
                 this.renderWatchAdButton();
@@ -1300,9 +505,11 @@
                 const imgEl = document.getElementById('characterImg');
                 if (imgEl && imgEl.getAttribute('src') !== stage.file) {
                     imgEl.setAttribute('src', stage.file);
+                    document.getElementById('portrait').src=stage.file;
                 }
 
-                document.getElementById('levelBadge').innerText = `Մակարդակ ${level} · ${stage.name}${level >= 2 ? ' 🥋' : ''}`;
+                document.getElementById('levelBadge').innerText = `Մակարդակ ${level}`;
+                document.getElementById('stageName').textContent=stage.name;
 
                 const pct = isMaxLevel ? 100 : Math.min(100, Math.round((xpIntoLevel / needForNext) * 100));
                 document.getElementById('xpBarFill').style.width = pct + '%';
@@ -1326,6 +533,13 @@
                     this.performClick(true);
                     if (this.round) this.hitOpponent();
                     const coinEl = e.currentTarget;
+                    document.getElementById('tapHint').hidden=true;
+                    const pop=document.createElement('span');
+                    pop.className='gain';
+                    pop.textContent='+'+this.state.clickPower;
+                    pop.style.left=(35+Math.random()*30)+'%';
+                    coinEl.appendChild(pop);
+                    setTimeout(()=>pop.remove(),700);
                     coinEl.classList.remove('impact');
                     coinEl.classList.add('impact');
                     clearTimeout(this._impactTimeout);
@@ -1353,6 +567,7 @@
                 if (this.autoClickerEnabled) this.toggleAutoClicker();
                 const end = Date.now()+20000;
                 document.getElementById('fight').hidden = true;
+                document.getElementById('training').className='running';
                 document.getElementById('challenge').hidden = true;
                 document.getElementById('autoClickerBtn').disabled = true;
                 this.round = {end,hits:0,timer:setInterval(()=>this.paintRound(),200)};
@@ -1377,11 +592,12 @@
                 }
                 clearInterval(timer);
                 this.round = null;
+                document.getElementById('training').className='';
                 document.getElementById('autoClickerBtn').disabled = false;
                 const start = document.getElementById('fight');
                 start.hidden = false;
                 start.textContent = 'Կրկին խաղալ';
-                line.textContent = hits>=50 ? '🏆 Հաղթեցի՛ր · 50/50' : 'Ժամանակն ավարտվեց · '+hits+'/50';
+                line.textContent = hits>=50 ? 'Հաղթեցի՛ր · 50/50' : 'Ժամանակն ավարտվեց · '+hits+'/50';
                 document.getElementById('challenge').hidden = false;
                 if (hits>=50 && !this.won) {
                     this.won = true;
@@ -1420,14 +636,14 @@
 
                 if (this.autoClickerEnabled) {
                     if (btnEl) {
-                        btnEl.innerText = '🤖 Ավտոսեղմումն ակտիվ է';
+                        btnEl.innerText = 'Անջատել';
                         btnEl.classList.add('success-btn');
                     }
                     this.autoClickerInterval = setInterval(() => this.performClick(false), 250); // 4 клика в секунду
                     if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
                 } else {
                     if (btnEl) {
-                        btnEl.innerText = '🤖 Միացնել ավտոսեղմումը';
+                        btnEl.innerText = 'Ավտոսեղմում';
                         btnEl.classList.remove('success-btn');
                     }
                     clearInterval(this.autoClickerInterval);
@@ -1483,12 +699,15 @@
                 document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
 
                 document.getElementById(viewName + '-view').classList.add('active');
-                if(btnEl) btnEl.classList.add('active');
+                const tab = ({businesses:'shop',business:'profile',battlepass:'main'})[viewName] || viewName;
+                const target=document.querySelector('[data-tab="'+tab+'"]');
+                if(target) target.classList.add('active');
+                document.querySelector('.content').scrollTop=0;
 
                 if (viewName === 'referrals') this.loadReferralsData();
-                if (viewName === 'business') this.loadWithdrawalHistory();
+                if (viewName === 'business') {this.loadWithdrawalHistory();this.renderCashTotal();}
                 if (viewName === 'profile') this.updateProfileUI();
-                if (viewName === 'main') this.checkRouletteTimer();
+                if (viewName === 'bonuses') this.checkRouletteTimer();
                 if (viewName === 'bonuses') this.startBonusesTimer();
                 if (viewName === 'businesses') {
                     this.renderBusinesses();
@@ -1509,6 +728,10 @@
                 document.getElementById('profileRefCount').innerText = this.state.refCount;
             },
 
+            renderCashTotal() {
+                const el=document.getElementById('cashTotal');
+                if(el) el.textContent='Հաշվեկշիռ · '+this.state.score.toLocaleString()+' 💰';
+            },
             updateWithdrawPreview() {
                 const input = document.getElementById('withdrawCoinsInput');
                 const preview = document.getElementById('withdrawAmdPreview');
@@ -1626,20 +849,20 @@
             },
 
             // 10 последовательных "залов" — каждый открывается по мере роста силы клика.
-            // Каждая покупка даёт ровно +1 к силе клика, цена = сила клика × 120.
+            // Каждая покупка даёт ровно +1 к силе клика, цена = сила клика × 500.
             SHOP_TIERS: [
-                { from: 1,   to: 75,  name: '🥋 Սկսնակի մարզում' },
-                { from: 76,  to: 150, name: '🏋️ Ընդհանուր ֆիզիկական պատրաստվածք' },
-                { from: 151, to: 225, name: '💪 Ուժային վարժություններ' },
-                { from: 226, to: 300, name: '🥗 Սպորտային սնունդ' },
-                { from: 301, to: 375, name: '🧑‍🏫 Անհատական մարզիչ' },
-                { from: 376, to: 450, name: '🏟️ Պրոֆեսիոնալ ակադեմիա' },
-                { from: 451, to: 525, name: '🇦🇲 Ազգային հավաքական' },
-                { from: 526, to: 600, name: '🌍 Միջազգային փորձ' },
-                { from: 601, to: 675, name: '🏆 Չեմպիոնական մակարդակ' },
-                { from: 676, to: 750, name: '👑 Լեգենդի կարգավիճակ' }
+                { from: 1,   to: 75,  name: 'Սկսնակի մարզում' },
+                { from: 76,  to: 150, name: 'Ընդհանուր ֆիզիկական պատրաստվածք' },
+                { from: 151, to: 225, name: 'Ուժային վարժություններ' },
+                { from: 226, to: 300, name: 'Սպորտային սնունդ' },
+                { from: 301, to: 375, name: 'Անհատական մարզիչ' },
+                { from: 376, to: 450, name: 'Պրոֆեսիոնալ ակադեմիա' },
+                { from: 451, to: 525, name: 'Ազգային հավաքական' },
+                { from: 526, to: 600, name: 'Միջազգային փորձ' },
+                { from: 601, to: 675, name: 'Չեմպիոնական մակարդակ' },
+                { from: 676, to: 750, name: 'Լեգենդի կարգավիճակ' }
             ],
-            SHOP_COST_MULTIPLIER: 600,
+            SHOP_COST_MULTIPLIER: 500,
 
             getCurrentShopTier() {
                 return this.SHOP_TIERS.find(t => this.state.clickPower >= t.from && this.state.clickPower <= t.to)
@@ -1875,7 +1098,7 @@
                 listEl.innerHTML = refs.map(r => `
                     <div class="card-item">
                         <div class="card-info">
-                            <h3>👤 ${escapeHtml(r.username) || 'Խաղացող'}</h3>
+                            <h3>${escapeHtml(r.username) || 'Խաղացող'}</h3>
                             <p>ID: ${r.telegram_id}</p>
                         </div>
                         <div style="font-size: 13px; font-weight: bold; color: var(--accent-gold);">
@@ -2027,7 +1250,7 @@
                         style = 'background: rgba(52,199,89,0.15); border: 1px solid var(--accent-green); color: var(--accent-green);';
                         label = '✅';
                     } else if (day === nextClaimDay) {
-                        style = 'background: rgba(232,177,58,0.15); border: 1px solid var(--accent-gold); color: var(--accent-gold);';
+                        style = 'background: rgba(83,149,255,0.16); border: 1px solid var(--accent-gold); color: var(--accent-gold);';
                         label = '▶';
                     } else {
                         style = 'background: var(--bg-header); border: 1px solid var(--border-color); color: var(--text-muted);';
@@ -2261,13 +1484,13 @@
             // Список бизнесов — каждый покупается один раз, даёт пассивный доход в час.
             // Реальный расчёт и лимит в 3 часа офлайн-накопления считает сервер.
             BUSINESSES: [
-                { id: 1, name: '🏋️ Փոքր մարզասրահ', cost: 5000000, incomePerHour: 4000 },
+                { id: 1, name: 'Փոքր մարզասրահ', cost: 5000000, incomePerHour: 4000 },
                 { id: 2, name: '🥊 Բռնցքամարտի ակումբ', cost: 25000000, incomePerHour: 18000 },
-                { id: 3, name: '🏟️ Մարզադաշտ', cost: 120000000, incomePerHour: 80000 },
+                { id: 3, name: 'Մարզադաշտ', cost: 120000000, incomePerHour: 80000 },
                 { id: 4, name: '📺 Սպորտային ալիք', cost: 600000000, incomePerHour: 380000 },
-                { id: 5, name: '🏢 Մենեջմենթի գործակալություն', cost: 3000000000, incomePerHour: 1800000 },
-                { id: 6, name: '🌍 Միջազգային լիգա', cost: 15000000000, incomePerHour: 8500000 },
-                { id: 7, name: '👑 Չեմպիոնության կայսրություն', cost: 75000000000, incomePerHour: 40000000 }
+                { id: 5, name: 'Մենեջմենթի գործակալություն', cost: 3000000000, incomePerHour: 1800000 },
+                { id: 6, name: 'Միջազգային լիգա', cost: 15000000000, incomePerHour: 8500000 },
+                { id: 7, name: 'Չեմպիոնության կայսրություն', cost: 75000000000, incomePerHour: 40000000 }
             ],
 
             renderBusinesses() {
@@ -2486,7 +1709,7 @@
                 const premiumPriceEl = document.getElementById('bpPremiumPriceLabel');
                 if (premiumPriceEl) premiumPriceEl.innerText = this.state.bpPremiumPrice || 500;
                 if (isPremium) {
-                    if (premiumStatusEl) premiumStatusEl.innerText = '🎖 Պրեմիում գիծը ակտիվ է այս սեզոնում';
+                    if (premiumStatusEl) premiumStatusEl.innerText = 'Պրեմիում գիծը ակտիվ է այս սեզոնում';
                     if (premiumBtnEl) premiumBtnEl.style.display = 'none';
                 } else {
                     if (premiumStatusEl) premiumStatusEl.innerText = 'Մինչև սեզոնի ավարտը՝ հատուկ նշան և մինչև 280 💎՝ բոլոր մակարդակներն անցնելու դեպքում։';
@@ -2507,7 +1730,7 @@
                     const rewardText = reward.diamonds ? reward.diamonds+" 💎" : `${reward.coins.toLocaleString()} 💰` + (reward.clickPower ? ` +${reward.clickPower}⚡` : '');
 
                     return `
-                        <div style="flex:1; background:${track === 'premium' ? 'rgba(214,40,57,0.14)' : 'var(--bg-header-2)'}; border-radius:8px; padding:8px; text-align:center;">
+                        <div style="flex:1; background:${track === 'premium' ? 'rgba(132,91,255,0.16)' : 'var(--bg-header-2)'}; border-radius:8px; padding:8px; text-align:center;">
                             <p style="font-size:10px; color:var(--text-muted); margin-bottom:4px;">${rewardText}</p>
                             <button class="action-btn ${btnClass}" style="margin:0; padding:6px 10px; font-size:11px; width:100%;"
                                 ${btnDisabled ? 'disabled' : ''}
@@ -2576,13 +1799,19 @@
                     const timed=item.id==='vip'?vip:item.id==='pass'?this.state.bpPremium:false;
                     const label=timed?'Ակտիվ է':owned?(w.active.includes(item.id)?'Հանել':'Կիրառել'):item.price+' 💎';
                     const detail=this.itemDetail(item.id);
-                    return '<div class="gemRow"><div>'+item.icon+' '+escapeHtml(item.title)+
+                    return '<div class="gemRow"><div>'+this.previewItem(item.id)+' '+escapeHtml(item.title)+
                         (detail?'<small>'+escapeHtml(detail)+'</small>':'')+'</div><button '+(timed?'disabled':'')+
                         ' data-id="'+item.id+'">'+label+'</button></div>';
                 }).join('');
                 el('gemItems').onclick=e=>{if(e.target.dataset.id)this.shopAction(e.target.dataset.id)};
                 el('packs').innerHTML=this.catalog.packs.map(pack=>'<button data-pack="'+pack.id+'">'+pack.amount+' 💎<b>'+pack.stars+' ⭐</b></button>').join('');
                 el('packs').onclick=e=>{const btn=e.target.closest('button');if(btn)this.buyPack(btn.dataset.pack)};
+            },
+
+            previewItem(id) {
+                const badges={'spark': '<svg aria-hidden="true" class="ico i-star" viewBox="0 0 24 24"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>', 'strike': '<svg aria-hidden="true" class="ico i-bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7l1-7Z"/></svg>', 'frame': '<svg aria-hidden="true" class="ico i-frame" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M12 7l5 5-5 5-5-5z"/></svg>', 'belt': '<svg aria-hidden="true" class="ico i-cup" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0V3ZM6 5H2c0 5 1 7 5 7M18 5h4c0 5-1 7-5 7M12 15v5M7 21h10"/></svg>', 'vip': '<svg aria-hidden="true" class="ico i-crown" viewBox="0 0 24 24"><path d="M3 6l5 5 4-8 4 8 5-5-2 11H5zM6 21h12"/></svg>', 'pass': '<svg aria-hidden="true" class="ico i-main" viewBox="0 0 24 24"><path d="m12 2 9 4v6c0 5-6 9-9 10-3-1-9-5-9-10V6l9-4ZM14 6l-6 7h5l-2 5 6-8h-5l2-4"/></svg>'};
+                const image=id==='hero'?'f6':id==='arena'?'ring':null;
+                return '<span class="itemArt">'+(image?'<img alt="" src="/arena/'+image+'.webp">':badges[id]||'')+'</span>';
             },
 
             itemDetail(id) {

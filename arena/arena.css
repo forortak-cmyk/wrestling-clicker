@@ -1,0 +1,205 @@
+:root{
+ color-scheme:dark;--night:#070f22;--surface:#111f3a;--bg-header:#0b162d;--bg-header-2:#162643;--border-color:#223658;
+ --text-muted:#a4b6d6;--accent-primary:#458aff;--accent-red:#ff91a2;--accent-green:#59e9c4;--accent-gold:#ffd075;
+ --edge:clamp(14px,4.5vw,24px);--line:1px solid var(--border-color);--ease:cubic-bezier(.2,.8,.25,1)
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:#04091a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Armenian",Arial,sans-serif;color:#f6f9ff}
+body{margin:auto;width:min(100%,540px);height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--night);overflow:hidden;box-shadow:0 0 100px #10367740;isolation:isolate}
+button,input{font:inherit;color:inherit;min-width:0}
+button{border:0;background:transparent;cursor:pointer;touch-action:manipulation;transition:transform .14s var(--ease),background-color .2s;user-select:none;-webkit-user-select:none}
+button:active:enabled{transform:scale(.965)}
+button:focus-visible,summary:focus-visible,input:focus{outline:2px solid #62cfff;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.header,.nav-bar{display:flex;align-items:center;flex:none;z-index:3}
+.header{padding:calc(11px + env(safe-area-inset-top)) var(--edge) 11px;gap:10px;background:#081126}
+.identity,.crystals,#walletBtn,.power,.balance-box,.labels,.controls,.shortcut,.gemLink,#battlePassBanner,.itemArt,.gemRow,dialog header{display:flex;align-items:center;gap:8px}
+.identity{flex:1;min-width:0;text-align:left;gap:10px}
+.avatar{width:44px;height:44px;border:2px solid #5b9cff;border-radius:50%;background:#193768;overflow:hidden;flex:none}
+.avatar img{display:block;width:100%;transform:scale(1.65) translateY(13%);transform-origin:50% 18%}
+.who{min-width:0}
+.who>*{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#username{font-size:15px;letter-spacing:-.02em}
+#levelBadge{font-size:11px;color:#93b9fd;margin-top:4px;font-weight:650}
+.crystals,#walletBtn{justify-content:center;height:40px;border-radius:14px;background:#122444;border:var(--line);font-size:14px;font-weight:800}
+.crystals{padding:0 8px 0 11px;gap:6px}
+.i-gem{color:#61d4ff;fill:#1869d4;stroke-width:1.5}
+.crystals b{font-size:17px;color:#90d8ff;background:#1b3d69;width:21px;border-radius:7px}
+#walletBtn{width:42px;color:#c8dbff}
+.content{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+.view{display:none;padding:18px var(--edge) 32px;overflow-wrap:anywhere}
+.view.active{display:block;animation:appear .23s var(--ease)}
+@keyframes appear{from{opacity:.45;transform:translateY(5px)}}
+#main-view{padding:0 0 10px;min-height:100%}
+.stadium{position:relative;overflow:hidden;isolation:isolate;height:clamp(304px,calc(100dvh - 382px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),min(125vw,620px));background:#071637;user-select:none;-webkit-user-select:none}
+.stadium:before,.stadium:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+.stadium:before{background:url(ring.webp) center/100% 100% no-repeat}
+.stadium:after{background:linear-gradient(to bottom,#081126 0%,#08112610 21%,transparent 65%,#070f2220 82%,var(--night) 100%)}
+.balance-box{position:absolute;top:3.4%;width:100%;justify-content:center;gap:10px;z-index:1;font-size:clamp(29px,8.7vw,44px);line-height:1.15;font-weight:900;letter-spacing:-.045em;font-variant-numeric:tabular-nums;text-shadow:0 3px 9px #020925;pointer-events:none}
+#score{max-width:84%;white-space:nowrap}
+.goldCoin{display:grid;place-items:center;font:bold italic .53em Arial;letter-spacing:-.1em;border-radius:50%;height:1.68em;width:1.68em;background:#ffc130;color:#914300;border:2px solid #ffe698;box-shadow:inset 0 0 0 2px #dd8610,0 3px #ad5708;text-shadow:0 1px #ffe88c;padding-right:.12em}
+.power{position:absolute;top:calc(3.4% + clamp(36px,10.3vw,51px));width:100%;justify-content:center;color:#e3efff;font-size:12px;font-weight:650;gap:4px;pointer-events:none}
+.power .ico{width:15px;height:16px;stroke:#ffd259;fill:#ffd259}
+.coin{position:absolute;left:8%;width:84%;height:68%;bottom:11%;display:grid;place-items:center;isolation:isolate;-webkit-touch-callout:none}
+.coin:before{content:"";position:absolute;bottom:-1%;width:72%;height:9%;background:radial-gradient(ellipse,#000522e0,transparent 70%);z-index:-1}
+.coin img{position:absolute;bottom:0;height:100%;max-width:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 6px #02081980);transform-origin:50% 98%;animation:ready 2.6s ease-in-out infinite}
+@keyframes ready{50%{transform:translateY(-1%) scale(1.012)}}
+.coin:active:enabled,.coin.impact{transform:scale(.963) translateY(1%);transition-duration:.055s}
+#tapHint{position:absolute;bottom:2.8%;left:0;width:100%;font-size:12px;font-weight:600;text-align:center;color:#cfe6ff;pointer-events:none}
+.gain{position:absolute;top:35%;font-size:30px;font-weight:900;color:#ffe392;text-shadow:0 2px 4px #122448;animation:collect .68s ease-out forwards;pointer-events:none}
+@keyframes collect{from{transform:scale(.75)}30%{opacity:1}to{opacity:0;transform:translateY(-105px) scale(1.25)}}
+.command{padding:4px var(--edge) 0}
+.labels{justify-content:space-between;font-weight:700;font-size:14px}
+#xpLabel{color:#a9c6fb;font-size:12px;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+.xp-bar-container,.passRail{display:block;overflow:hidden;border-radius:8px;height:7px;background:#213251;margin:8px 0 0}
+#xpBarFill,#bpProgressFill{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#357aff,#52deff);transition:width .2s}
+#trainingText{text-align:center;color:#a8bfdf;font-size:12px;font-weight:600;margin:14px 0 9px;line-height:1.4}
+.controls{gap:10px}
+.controls button{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;gap:7px}
+#fight:before,#autoClickerBtn:before{content:"";display:inline-block;width:20px;height:20px;background:currentColor;flex:none}
+#fight:before{clip-path:polygon(20% 7%,95% 50%,20% 93%)}
+#autoClickerBtn:before{mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 8a9 9 0 1 0 .6 7M20 3v6h-6M10 8l6 4-6 4Z' stroke='white' stroke-width='2' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain}
+#autoClickerBtn{background:#142847;color:#badaff;box-shadow:inset 0 0 0 1px #2c4e7b}
+#autoClickerBtn.success-btn{background:#124040;color:#70fcd1;box-shadow:inset 0 0 0 1px #30af93}
+#roundProgress{display:none}
+.running #roundProgress{display:block;accent-color:#50e8bf;width:100%;height:12px;margin-bottom:8px}
+.running .controls{display:none}
+.running #trainingText{color:#80f9d8;font-size:16px}
+#battlePassBanner{width:100%;margin:12px 0 4px;gap:12px;padding:11px 14px;border:1px solid #3b3980;background:linear-gradient(105deg,#272453,#141f41);border-radius:17px;text-align:left}
+.i-cup{color:#ffcf69}
+#battlePassBanner>.i-cup{width:30px;height:30px}
+.season{display:block;flex:1;font-size:13px}
+.season small{display:block;color:#c6c9fa;margin-top:3px}
+.passRail{height:4px;margin-top:6px;background:#393b69}
+#bpProgressFill{background:#a18bff}
+.i-arrow{color:#94a8d2;width:17px}
+#floatingCollectBanner,#challenge,#freeReward{margin-top:10px;width:100%}
+#freeReward{background:#6849d5}
+.nav-bar{justify-content:space-around;padding:7px 5px calc(8px + env(safe-area-inset-bottom));border-top:var(--line);background:#0b162d}
+.nav-btn{flex:1;font-weight:600;font-size:clamp(9px,2.6vw,12px);display:grid;place-items:center;gap:5px;color:#8da5c7;min-height:53px}
+.nav-btn span{display:grid;width:44px;height:30px;place-items:center;border-radius:11px}
+.nav-btn.active{color:#81caff}
+.nav-btn.active span{background:#1d3f79;color:#80caff}
+#navMainBtn.active span{background:#286bfe;color:white;box-shadow:0 4px 18px #154bce66}
+#navMainBtn .ico{stroke-width:1.6}
+/* Shared controls, secondary views and dialogs */
+h2{font-size:21px!important;letter-spacing:-.025em;margin-bottom:14px}
+h3{font-size:15px;letter-spacing:-.015em}
+p,.timer-display,.roulette-result,#newsProfileStatus{font-size:13px;color:var(--text-muted);line-height:1.55}
+p:empty{display:none}
+small{font-weight:500}
+.action-btn,.gemLink,.shortcut,dialog button,.back{font-size:13px;font-weight:700;line-height:1.35;padding:11px 15px;min-height:42px;border-radius:14px;background:#1b355f;color:#d4e7ff}
+.action-btn{background:linear-gradient(110deg,#247bff,#4854ef);color:#fff}
+.action-btn.success-btn{background:#225cca}
+.controls .action-btn{font-size:clamp(12px,3.55vw,16px);padding:10px 5px}
+.action-btn:disabled{background:#233a5b;color:#b4c9ed;opacity:.75}
+.shortcut,.gemLink{width:100%;justify-content:center;background:#142945;border:var(--line);padding:12px 8px;margin-bottom:14px}
+.stores,.news-choice,.ref-input-group,.ref-stats-grid{display:flex;gap:9px}
+.stores .shortcut:first-child,.gemLink{background:linear-gradient(115deg,#1d396c,#1d2653);border-color:#325491;color:#bdeaff}
+.stores .shortcut{font-size:clamp(11px,3.2vw,14px)}
+#shop-view>p{color:var(--text-muted)!important}
+.back{margin-bottom:15px}
+.card-item,.ref-banner,.stat-card,.roulette-container,#referralReleaseNotice,.gemRow{padding:15px;background:var(--surface);border:var(--line);border-radius:18px}
+.ref-banner,.roulette-container,#referralReleaseNotice,.ref-stats-grid{margin-bottom:12px}
+.ref-banner h2{font-size:19px!important}
+.list-container,#withdrawalHistoryList,#refList{display:grid;gap:10px}
+.card-item{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-item h3{margin-bottom:3px}
+.card-info{flex:1;min-width:0}
+.card-item>span{text-align:right;max-width:40%}
+.card-item>.action-btn{flex:none}
+.card-info p,.ref-banner p,.ref-banner>h3{font-size:13px!important}
+.cost,.ref-bonus-highlight{color:var(--accent-gold);font-weight:700}
+#shopTiersList .card-item,#businessesList .card-item{counter-increment:tier}
+#shopTiersList .card-item:before,#businessesList .card-item:before{content:counter(tier,decimal-leading-zero);font-weight:900;color:#83baff;background:#1b3257;border-radius:13px;display:grid;place-items:center;width:38px;height:41px}
+#shopTiersList,#businessesList{counter-reset:tier}
+.ref-input{background:#08162d;border:1px solid #304768;border-radius:12px;padding:13px;font-size:16px;min-width:0;max-width:100%;flex:1}
+.ref-input::placeholder{color:#849aba;font-size:13px}
+#business-view .ref-banner p{margin-top:7px}
+#business-view .ref-banner p:first-child{margin-top:0}
+#business-view .ref-banner{background:#101e36}
+.walletTotal{font-size:16px;font-weight:700;color:#ffc866;margin:0 0 14px}
+#businesses-view>p{margin-bottom:10px}
+.stat-card{flex:1;text-align:center;font-size:12px}
+.stat-card .value{font-size:17px;font-weight:750;margin-top:7px}
+.release-dismiss{float:right;font-size:22px;min-width:36px;color:#8fa5c9}
+#referralReleaseNotice{font-size:14px;background:#172d56}
+#referralReleaseNotice p{margin-top:8px}
+#arenaNewsChannel{margin-bottom:14px;width:100%}
+.roulette-container{text-align:center;background:radial-gradient(ellipse at top,#272961,#111e37 75%)}
+.roulette-wheel{width:114px;height:114px;display:grid;place-items:center;margin:14px auto;border:5px solid #97bfff;border-radius:50%;background:repeating-conic-gradient(#6244dc 0 30deg,#2768e5 30deg 60deg);box-shadow:0 0 24px #3e5fff70}
+.roulette-wheel svg{color:#ffd76e;fill:#ffa936;width:48px;height:48px;background:#161e49;padding:9px;border-radius:50%}
+.timer-display{margin-bottom:12px}
+#dailyBonusGrid{gap:3px!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
+#profile-view .list-container{gap:0;background:var(--surface);border:var(--line);border-radius:18px;margin-bottom:14px;overflow:hidden}
+#profile-view .card-item{border:none;border-radius:0}
+#profile-view .card-item+.card-item{border-top:var(--line)}
+#profile-view .card-info{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#profile-view .card-info h3{font-size:13px;font-weight:500;color:var(--text-muted);margin:0}
+#profile-view .card-info p{text-align:right;color:white;font-weight:700}
+#profile-view .action-btn{max-width:none!important}
+#adDiagnosticsPanel{border:var(--line)!important;margin:10px auto!important;color:var(--text-muted);font-size:13px}
+#battlepass-view h2{font-size:17px!important;color:#d3cbff!important;margin:0}
+#battlepass-view>div:first-child{margin-bottom:14px!important}
+#battlePassList>div{opacity:1!important}
+#battlePassList button:disabled{opacity:.65}
+#battlePassList button.success-btn:disabled{background:#16504e}
+#bpPremiumBanner{background:linear-gradient(125deg,#312659,#151e40);border-color:#514193!important}
+dialog{margin:auto;width:min(94%,465px);max-height:89vh;max-height:89dvh;overscroll-behavior:contain;overflow-y:auto;background:#0b162b;color:#fff;border:1px solid #374f7a;border-radius:23px;padding:20px}
+dialog::backdrop{background:#030713cc;backdrop-filter:blur(6px)}
+dialog h2{font-size:17px!important}
+.news-choice{margin-top:16px}
+.news-choice button{flex:1;font-size:12px}
+#gems{padding:0 14px 16px}
+#gems header{position:sticky;top:0;z-index:2;background:#101f3a;margin:0 -14px 10px;padding:12px 14px;border-bottom:var(--line)}
+#gemTitle{flex:1;font-size:19px}
+#gems h3{margin:17px 0 9px}
+#gems p,#gems small{font-size:12px;line-height:1.55;display:block;color:var(--text-muted);margin:6px 0}
+#gems #gemNote{position:sticky;top:66px;color:#ffe393;background:#172844;z-index:1}
+#gems #gemNote:not(:empty){padding:10px}
+#gems a{color:#96d9ff;overflow-wrap:anywhere}
+#gemItems,#packs{display:grid;gap:8px}
+.gemRow{justify-content:space-between;font-size:13px;line-height:1.45;padding:11px;min-height:72px;font-weight:700}
+.gemRow>div{display:grid;grid-template-columns:48px auto;align-items:center;gap:0 10px;min-width:0;overflow-wrap:anywhere}
+.gemRow small{grid-column:1/-1}
+.gemRow button{flex:none;padding:10px;background:#243f75;color:#bde7ff}
+.itemArt{justify-content:center;border-radius:13px;width:48px;height:48px;background:linear-gradient(135deg,#304c8d,#201d50);overflow:hidden;color:#88d5ff}
+.itemArt img{width:100%;height:100%;object-fit:cover}
+.itemArt svg{width:27px;height:27px}
+.i-crown,.i-star{color:#ffdb82}
+#packs{grid-template-columns:1fr 1fr}
+#packs button{background:linear-gradient(140deg,#144684,#202958);border:1px solid #386ac5;padding:16px 4px;font-size:16px}
+#packs b{display:block;margin-top:6px;color:#ffda84;font-size:13px}
+#maskedHero,.wear-hero #characterImg,.belt{display:none}
+.wear-hero #maskedHero{display:block}
+.wear-vip #username:after,.wear-vip #profileName:after{content:" VIP";color:#ffce65}
+.wear-spark #username:before{content:"✦ ";color:#ffdb82}
+.wear-frame #profile-view .list-container{border-color:#58cfff;box-shadow:0 0 24px #1897e833}
+.wear-arena .stadium:before{filter:hue-rotate(47deg) brightness(.7) saturate(1.6)}
+.wear-arena .stadium:after{background:radial-gradient(ellipse at center,transparent 30%,#070f2299),linear-gradient(#070f22,transparent 30%,transparent 78%,#070f22)}
+.wear-belt .belt{display:block;position:absolute;bottom:29%;padding:3px 12px;border-radius:25%;border:2px solid #ffebac;background:linear-gradient(#ffef88,#e79425);color:#642a05;font-size:13px;font-weight:900}
+.wear-strike .gain{color:#8bfcff;text-shadow:0 0 12px #49cfff}
+.wear-strike .gain:before{content:"ϟ ";color:white}
+.wear-pass #levelBadge:before{content:"★ ";color:#c8aeff}
+@media(max-height:700px){
+ .header{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+ .stadium{height:clamp(273px,calc(100dvh - 327px - env(safe-area-inset-bottom) - env(safe-area-inset-top)),375px)}
+ .coin{height:64%}
+ .controls button{min-height:43px}
+ #trainingText{margin:8px 0 6px}
+ #battlePassBanner{padding:8px 10px;margin-top:8px}
+ .nav-bar{padding-top:4px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
+}
+@media(max-width:365px){
+ .controls button{font-size:11px;gap:4px}
+ .gemRow{padding:8px;font-size:12px}
+ .itemArt{width:36px;height:40px}
+ .gemRow>div{grid-template-columns:36px auto;gap:4px}
+ .header{gap:6px}
+ .crystals{padding:0 6px}
+ .avatar{width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.gain{display:none}}
