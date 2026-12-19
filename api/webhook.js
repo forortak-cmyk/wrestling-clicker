@@ -15,7 +15,7 @@ module.exports = async function handler(req, res) {
   const BOT_TOKEN = process.env.BOT_TOKEN;
   const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
   const APP_URL = 'https://t.me/Wrestler_clicker_bot/app';
-  const ADMIN_APP_URL = 'https://wrestling-clicker.vercel.app/admin.html';
+  const ADMIN_APP_URL = 'https://wrestling-clicker-2.vercel.app/admin.html';
 
   const update = req.body;
   const message = update.message;
