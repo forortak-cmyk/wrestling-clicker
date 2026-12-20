@@ -150,6 +150,11 @@ module.exports = async function handler(req, res) {
       if(error) return res.status(503).json({ok:false,error:'Preference unavailable'});
       return res.status(200).json({ok:true,answered:true,enabled:payload.enabled});
     }
+    if (action === 'claimNotificationBonus') {
+      const {data,error}=await db.rpc('claim_notification_bonus',{p_telegram_id:telegramId});
+      if(error || !data) return res.status(503).json({ok:false,error:'Bonus unavailable'});
+      return res.status(data.ok ? 200 : 409).json(data);
+    }
     let { data: user, error } = await db.from('users').select('*').eq('telegram_id', telegramId).maybeSingle();
     if (error) throw error;
 
