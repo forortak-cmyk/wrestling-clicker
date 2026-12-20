@@ -220,6 +220,13 @@
             </div>
 
             <div class="ref-banner" style="text-align: left; padding: 16px;">
+                <h3 style="font-size: 15px; margin-bottom: 6px;">🔔 Ծանուցումների բոնուս</h3>
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Միացրու Telegram-ի ծանուցումները և մեկ անգամ ստացիր <span class="ref-bonus-highlight">+200 000 💰</span>։ Ցանկացած պահի կարող ես անջատել դրանք պրոֆիլից։</p>
+                <button class="action-btn success-btn" id="newsBonusButton" disabled type="button" style="width: 100%; margin: 0; padding: 12px;" onclick="app.claimNewsBonus()">Միացնել և ստանալ</button>
+                <p id="newsBonusStatus" role="status" style="font-size: 11px; color: var(--text-muted); margin-top: 8px;"></p>
+            </div>
+
+            <div class="ref-banner" style="text-align: left; padding: 16px;">
                 <h3 style="font-size: 15px; margin-bottom: 6px;">Բաժանորդագրվիր մեր ալիքին</h3>
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Ստացիր <span class="ref-bonus-highlight">+300,000 💰</span> բաժանորդագրության համար (մեկանգամյա)</p>
                 <button class="action-btn" style="width: 100%; margin: 0 0 8px 0; padding: 10px;" id="bonusNewsChannel" type="button" disabled onclick="app.openChannel()">Բացել ալիքը</button>
@@ -473,6 +480,8 @@
                 this.state.lastAdRewardClaim = Number(user.last_ad_reward_claim) || 0;
                 this.state.lastPopupRewardClaim = Number(user.last_popup_reward_claim) || 0;
                 this.state.channelBonusClaimed = !!user.channel_bonus_claimed;
+                this.state.newsBonusClaimed = !!user.notification_bonus_claimed;
+                this.renderNewsBonus();
                 this.state.businesses = Array.isArray(user.businesses) ? user.businesses : [];
                 this.state.lastBusinessCollect = Number(user.last_business_collect) || Date.now();
                 this.state.bpPoints = user.bp_points || 0;
@@ -1459,6 +1468,7 @@
                 button.textContent=enabled?'Անջատել':'Միացնել';
                 note.textContent=enabled?'Ծանուցումները միացված են։':'Ծանուցումներն անջատված են։';
                 for(const choice of dialog.querySelectorAll('button')) choice.disabled=Boolean(this.newsPreferenceBusy);
+                this.renderNewsBonus();
             },
 
             async setNewsPreference(enabled) {
@@ -1491,6 +1501,42 @@
                         (dialog.open?note:document.getElementById('newsProfileStatus')).textContent=this.newsPreferenceError;
                         this.newsPreferenceError=null;
                     }
+                }
+            },
+
+            renderNewsBonus() {
+                const button=document.getElementById('newsBonusButton');
+                const claimed=Boolean(this.state.newsBonusClaimed);
+                button.disabled=claimed || !this.newsPreference || Boolean(this.newsPreferenceBusy || this.newsBonusBusy);
+                button.textContent=claimed?'Ստացված է':this.newsPreference?.enabled?'Ստանալ բոնուսը':'Միացնել և ստանալ';
+            },
+
+            async claimNewsBonus() {
+                const note=document.getElementById('newsBonusStatus');
+                if(!this.newsPreference || this.newsBonusBusy || this.newsPreferenceBusy || this.state.newsBonusClaimed) return;
+                if(!this.newsPreference.enabled && this.tg.initDataUnsafe?.user?.allows_write_to_pm!==true &&
+                   typeof this.tg.requestWriteAccess!=='function'){
+                    note.textContent='Բացիր խաղը Telegram-ի վերջին տարբերակով։';
+                    return;
+                }
+                this.newsBonusBusy=true;
+                this.renderNewsBonus();
+                note.textContent='';
+                try {
+                    if(!this.newsPreference.enabled) await this.setNewsPreference(true);
+                    if(!this.newsPreference.enabled){
+                        note.textContent='Բոնուսը հասանելի է ծանուցումները միացնելուց հետո։';
+                        return;
+                    }
+                    const result=await this.callApi('claimNotificationBonus');
+                    if(!result.ok || !result.user) throw new Error('Bonus unavailable');
+                    this.applyUserState(result.user);
+                    note.textContent=result.reward===200000?'Հաշվեկշռիդ ավելացավ 200 000 մետաղադրամ։':'Բոնուսն արդեն ստացել ես։';
+                } catch (_) {
+                    note.textContent='Չհաջողվեց ստանալ բոնուսը։ Փորձիր կրկին։';
+                } finally {
+                    this.newsBonusBusy=false;
+                    this.renderNewsBonus();
                 }
             },
 
