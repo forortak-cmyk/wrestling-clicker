@@ -65,6 +65,30 @@ function setup() {
   return {run,users,inserts:()=>inserts};
 }
 
+test('language requires signed identity and an existing player, never edits another account or balance',async()=>{
+  const {users,run,inserts}=setup();
+  const auth=launch(61,'tt_kz_bio');
+  assert.equal((await run('bad','setLanguage',{language:'ru'})).status,401);
+  assert.equal((await run(auth,'setLanguage',{language:'ru'})).status,404);
+  assert.equal(inserts(),0);
+  await run(auth);
+  await run(launch(62));
+  const initial={...users.get(61)};
+  for (const language of ['RU','kz','ru-RU','constructor','__proto__',['ru'],{},0,null]) {
+    assert.equal((await run(auth,'setLanguage',{language})).status,400);
+  }
+  assert.deepEqual(users.get(61),initial);
+  for (const language of ['ru','kk','en','hy']) {
+    const r=await run(auth,'setLanguage',{language,telegram_id:62,balance:10});
+    assert.equal(r.status,200);
+    assert.equal(r.language,language);
+    assert.equal((await run(launch(61,'ig_kz_bio'))).user.ui_language,language);
+    assert.equal(users.get(61).balance,initial.balance);
+    assert.equal(users.get(61).first_campaign,'tt_kz_bio');
+    assert.equal(users.get(62).ui_language,undefined);
+  }
+});
+
 test('new invited player is linked and credited once, and inviter can claim once', async () => {
   const {run, users, inserts} = setup();
   await run(launch(51));

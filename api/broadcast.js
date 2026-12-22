@@ -61,9 +61,12 @@ module.exports = async function handler(req, res) {
       const recipients=[];
       for(let offset=0; offset<=5000; offset+=500) {
         const {data}=await checked(db.from('news_notification_preferences')
-           .select('telegram_id,users!inner(username)').eq('enabled',true)
+           .select('telegram_id,users!inner(username,ui_language)').eq('enabled',true)
            .order('telegram_id').range(offset,offset+499));
-        for(const row of data) recipients.push({id:String(row.telegram_id),name:String(row.users?.username||'Игрок')});
+        for(const row of data) recipients.push({
+          id:String(row.telegram_id),name:String(row.users?.username||'Игрок'),
+          language:row.users?.ui_language || 'unset'
+        });
         if(recipients.length>5000) return res.status(409).json({ok:false,error:'Too many recipients'});
         if(data.length<500) break;
       }

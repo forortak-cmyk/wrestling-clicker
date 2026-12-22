@@ -59,13 +59,21 @@
     bar.setAttribute('role','status');
     bar.style.cssText='position:fixed;z-index:1000;bottom:88px;left:12px;right:12px;max-width:400px;margin:auto;border-radius:12px;border:1px solid #6da8ff;padding:14px;background:#15253a;color:white;font:14px/1.5 sans-serif';
     const close=make('button','Լավ');
+    const message=make('p',notice.text);
+    const renderNotice=()=>{
+      const lang=window.WCLocale?.language;
+      close.textContent=({hy:'Լավ',ru:'Понятно',en:'OK',kk:'Түсінікті'})[lang] || 'OK';
+      message.textContent=window.WCLanguages?.contact[lang] || notice.text;
+    };
+    renderNotice();
+    window.addEventListener('wc-language',renderNotice);
     close.type='button';
     close.onclick=async()=>{
       close.disabled=true;
-      try { await api('dismiss',notice.id); bar.remove(); }
+      try { await api('dismiss',notice.id); bar.remove(); window.removeEventListener('wc-language',renderNotice); }
       catch (_) { close.disabled=false; }
     };
-    bar.append(make('p',notice.text),close);
+    bar.append(message,close);
     document.body.append(bar);
   } catch (_) {}
 })();

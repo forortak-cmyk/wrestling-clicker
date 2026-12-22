@@ -57,10 +57,20 @@ module.exports = async function handler(req, res) {
   const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   try {
+    if (req.body?.action === 'kzReport') {
+      const from = req.body.from ?? null;
+      if (from !== null && (typeof from !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(from) ||
+          !Number.isFinite(Date.parse(from)) || new Date(from).toISOString().slice(0,10) !== from)) {
+        return res.status(400).json({ok:false,error:'Invalid report date'});
+      }
+      const {data,error} = await db.rpc('kazakhstan_campaign_metrics',{p_from:from});
+      if (error || !data) return res.status(503).json({ok:false,error:'Report unavailable'});
+      return res.status(200).json({ok:true,report:data});
+    }
     const users = [];
     for (let start=0;;start+=500) {
       const {data,error}=await db.from('users')
-        .select('telegram_id,username,balance,total_earned,vouchers,referrer_id')
+        .select('telegram_id,username,balance,total_earned,vouchers,referrer_id,ui_language')
         .order('telegram_id').range(start,start+499);
       if (error) throw error;
       users.push(...data);
@@ -153,6 +163,7 @@ module.exports = async function handler(req, res) {
       activity,
       stats: {
         totalUsers: users.length,
+        languages: require('../arena/languages').count(users),
         totalBalance,
         totalEarned,
         totalVouchers,

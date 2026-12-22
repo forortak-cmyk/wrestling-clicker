@@ -44,7 +44,7 @@ function make(failure,bodyStatus) {
     };
     return x;
   }};
-  vm.runInNewContext(src,{module:api,require:n=>n==='crypto'?crypto:{createClient:()=>client},
+  vm.runInNewContext(src,{module:api,require:n=>n==='@supabase/supabase-js'?{createClient:()=>client}:require(n),
     process:{env:{BOT_TOKEN:token,SUPABASE_SERVICE_ROLE_KEY:'fake',ADMIN_TELEGRAM_ID:'1',
       WITHDRAWAL_CONTACT_ONCE:[scope,2,20,Date.now()+1e5].join(':')}},URLSearchParams,Buffer,AbortSignal,
     fetch:async(_,opts)=>{

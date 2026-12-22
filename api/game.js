@@ -116,6 +116,9 @@ async function notifyAdminAboutWithdrawal(details) {
 }
 
 module.exports = async function handler(req, res) {
+  if (req.method === 'GET' && req.query?.public === 'rates') {
+    return require('../lib/display-rates').getRates(res);
+  }
   if (req.method !== 'POST') {
     return res.status(200).send('Game API is running');
   }
@@ -137,6 +140,17 @@ module.exports = async function handler(req, res) {
   const userName = tgUser.first_name || 'Խաղացող';
 
   try {
+    if (action === 'setLanguage') {
+      const language = payload?.language;
+      if (!require('../arena/languages').valid(language)) {
+        return res.status(400).json({ok:false,error:'Invalid language'});
+      }
+      const {data,error} = await db.from('users').update({ui_language:language})
+        .eq('telegram_id',telegramId).select('ui_language').maybeSingle();
+      if (error) return res.status(503).json({ok:false,error:'Preference unavailable'});
+      if (!data) return res.status(404).json({ok:false,error:'Load account first'});
+      return res.status(200).json({ok:true,language:data.ui_language});
+    }
     if (action === 'notificationPreference') {
       const {data,error}=await db.from('news_notification_preferences').select('enabled')
         .eq('telegram_id',telegramId).maybeSingle();

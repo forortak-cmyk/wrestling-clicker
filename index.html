@@ -7,11 +7,13 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="preconnect" href="https://libtl.com" crossorigin>
     <link rel="dns-prefetch" href="//libtl.com">
-    <script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='4/0.1/30/60/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script>
+    <template id="adTemplate"><script async id='monetag-sdk' src='https://libtl.com/sdk.js' data-zone='11598709' data-sdk='show_11598709' data-auto='4/0.1/30/60/0' onload="window.monetagSdkLoad='loaded'" onerror="window.monetagSdkLoad='failed'"></script></template>
     <meta name="theme-color" content="#070f22">
     <link rel="preload" as="image" href="/arena/ring.webp">
     <link rel="preload" as="image" href="/arena/f1.webp">
     <link rel="stylesheet" href="/arena/arena.css">
+    <link rel="stylesheet" href="/arena/locale.css">
+    <link rel="preload" href="/arena/translations.js" as="script">
 </head>
 <body>
 
@@ -156,8 +158,11 @@
             <h2>Գումարի հանում</h2><p class="walletTotal" id="cashTotal"></p>
 
             <div class="ref-banner" style="text-align: left; padding: 14px 16px;">
-                <p style="font-size: 13px; margin-bottom: 4px;">Փոխարժեք՝ <span class="ref-bonus-highlight">250,000,000 💰 = 2,500 ֏</span></p>
-                <p style="font-size: 13px;">Նվազագույն հայտը՝ <span class="ref-bonus-highlight">2,500 ֏</span> (250,000,000 💰)</p>
+                <button type="button" class="currencyChoice" id="currencyLanguage" onclick="WCLocale.open()"></button>
+                <p style="font-size: 13px; margin-bottom: 4px;">Փոխարժեք՝ <span class="ref-bonus-highlight" id="cashRate">250,000,000 💰 = 2,500 ֏</span></p>
+                <p style="font-size: 13px;">Նվազագույն հայտը՝ <span class="ref-bonus-highlight" id="cashMinimum">2,500 ֏</span> <span id="minimumCoins">(250,000,000 💰)</span></p>
+                <p id="rateNote" role="status"></p>
+                <button type="button" id="rateRetry" class="currencyChoice" hidden></button>
             </div>
 
             <div class="ref-banner" style="background: var(--bg-header-2); text-align: left; padding: 16px;">
@@ -237,6 +242,11 @@
 
         <!-- 5. Profile View -->
         <div id="profile-view" class="view">
+            <button id="languageButton" class="shortcut" type="button" onclick="WCLocale.open()">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+              <span id="profileLanguageTitle"></span><strong id="profileLanguage"></strong>
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </button>
             <button class="shortcut" onclick="app.switchView('business')"><svg aria-hidden="true" class="ico i-wallet" viewBox="0 0 24 24"><path d="M20 8V5a2 2 0 0 0-2-2L5 5a3 3 0 0 0-2 3v10a3 3 0 0 0 3 3h14V8H5M21 12h-5a2 2 0 0 0 0 4h5z"/></svg>Գումարի հանում<svg aria-hidden="true" class="ico i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
             <button type="button" class="gemLink" style="margin:0 0 15px" onclick="app.openGems()">💎 <span id="profileGems">0</span> · Իմ հավաքածուն</button>
             <h2 style="font-size: 18px; margin-bottom: 15px; color: #fff;">Հաշվի կարգավիճակ</h2>
@@ -309,8 +319,26 @@
       <p>Վճարման հարցեր · /paysupport · <a href="mailto:wrestlingclicker@gmail.com">wrestlingclicker@gmail.com</a></p>
     </dialog>
 
+    <dialog id="languageDialog" aria-labelledby="languageTitle" aria-describedby="languageHint">
+        <div class="languageBrand">
+            <span class="goldCoin" aria-hidden="true">W</span>
+            WRESTLING CLICKER
+        </div>
+        <button id="languageClose" type="button" hidden>×</button>
+        <h2 id="languageTitle"></h2>
+        <div id="languages" hidden></div>
+        <p id="languageHint" hidden></p>
+        <p id="languageMessage" role="status"></p>
+        <button id="languageRetry" type="button" hidden></button>
+        <a id="telegramOpen" href="https://t.me/Wrestler_clicker_bot/app" hidden>Telegram ↗</a>
+    </dialog>
+    <script src="/arena/languages.js"></script>
+    <script src="/arena/translations.js"></script>
+    <script src="/arena/locale.js"></script>
     <script>
         const API_URL = '/api/game';
+        const tr = text => window.WCLocale?.t(text) ?? text;
+        const displayMoney = amd => window.WCLocale?.money(amd) ?? (Number(amd).toLocaleString() + ' ֏');
 
         // Non-rewarded In-app Interstitial is auto-initialized by Monetag
         // when the async SDK script loads (data-auto). No calls before SDK readiness.
@@ -358,7 +386,7 @@
         }
 
         const app = {
-            tg: window.Telegram.WebApp,
+            tg: window.Telegram?.WebApp || {expand(){},ready(){}},
             state: {
                 userId: 999999,
                 userName: "Խաղացող",
@@ -388,6 +416,7 @@
             dataLoaded: false,
 
             init() {
+                window.WCLocale.mount(this);
                 this.tg.expand();
                 this.tg.ready();
                 try {this.tg.setHeaderColor?.('#070f22');this.tg.setBackgroundColor?.('#070f22');}catch {}
@@ -399,15 +428,15 @@
                     this.state.userName = tgUser.first_name;
                 }
 
+                this.state.userName = tgUser?.first_name || tr('Խաղացող');
                 document.getElementById('username').innerText = this.state.userName;
                 document.getElementById('myIdDisplay').innerText = this.state.userId;
 
-                this.loadUserData().then(() => {
-                    this.checkRouletteTimer();
-                });
+                if (this.tg.initData) void this.loadUserData();
+                else window.WCLocale.failed();
 
                 this.setupEventListeners();
-                // In-app ads initialize from the SDK tag, independent of load timing.
+                // The ad SDK starts once, after language selection.
                 fetch('/api/rewarded-status',{cache:'no-store'})
                   .then(r=>r.json()).then(x=>{this.rewardedReady=Boolean(x.enabled);this.renderWatchAdButton();this.renderPopupRewardButton();})
                   .catch(()=>{this.rewardedReady=false;this.renderWatchAdButton();this.renderPopupRewardButton();});
@@ -457,6 +486,37 @@
                 const task = pending.catch(() => {}).then(run);
                 this._mutationQueue = task;
                 return task;
+            },
+
+            refreshLanguage() {
+                if (!this.tg.initDataUnsafe?.user?.first_name) {
+                    this.state.userName = tr('Խաղացող');
+                    document.getElementById('username').innerText = this.state.userName;
+                }
+                for (const id of ['withdrawMsg','manualRefMsg','newsBonusStatus','channelBonusMsg','watchAdMsg','popupRewardMsg','gemNote','newsOptInStatus']) {
+                    document.getElementById(id).textContent = '';
+                }
+                this.autoMessage = '';
+                this.updateProfileUI();
+                this.updateCharacterUI();
+                this.updateShopUI();
+                this.renderDailyBonus();
+                this.renderBusinesses();
+                this.renderBattlePassBanner();
+                this.renderAuto();
+                this.renderCashTotal();
+                this.renderChannelBonusButton();
+                this.renderWatchAdButton();
+                this.renderPopupRewardButton();
+                if (this.newsPreference) this.renderNewsPreference();
+                else if (this.dataLoaded) void this.loadNewsPreference();
+                this.paintWallet(true);
+                this.checkRouletteTimer();
+                if (this.round) this.paintRound();
+                else if (this.lastHits != null) this.showRoundResult(this.lastHits);
+                if (document.getElementById('business-view').classList.contains('active')) {
+                    void window.WCLocale.updateRates();
+                }
             },
 
             applyUserState(user) {
@@ -519,20 +579,20 @@
                     document.getElementById('portrait').src=stage.file;
                 }
 
-                document.getElementById('levelBadge').innerText = `Մակարդակ ${level}`;
-                document.getElementById('stageName').textContent=stage.name;
+                document.getElementById('levelBadge').innerText = `${tr('Մակարդակ')} ${level}`;
+                document.getElementById('stageName').textContent=tr(stage.name);
 
                 const pct = isMaxLevel ? 100 : Math.min(100, Math.round((xpIntoLevel / needForNext) * 100));
                 document.getElementById('xpBarFill').style.width = pct + '%';
                 document.getElementById('xpLabel').innerText = isMaxLevel
-                    ? 'ԱՌԱՎԵԼԱԳՈՒՅՆ ՄԱԿԱՐԴԱԿ'
+                    ? tr('ԱՌԱՎԵԼԱԳՈՒՅՆ ՄԱԿԱՐԴԱԿ')
                     : `${xpIntoLevel.toLocaleString()} / ${needForNext.toLocaleString()} XP`;
 
                 // Празднуем переход на новый уровень / новую стадию
                 if (this._lastLevel !== undefined && level > this._lastLevel) {
                     if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
                     if (this._lastStageFile && this._lastStageFile !== stage.file && this.tg.showAlert) {
-                        this.tg.showAlert(`🎉 Նոր փուլ. ${stage.name}!`);
+                        this.tg.showAlert(`🎉 ${tr('Նոր փուլ')}. ${tr(stage.name)}!`);
                     }
                 }
                 this._lastLevel = level;
@@ -598,17 +658,15 @@
                 const line = document.getElementById('trainingText');
                 document.getElementById('roundProgress').value = hits;
                 if (seconds && hits<50) {
-                    line.textContent = 'Սեղմի՛ր ըմբիշին · '+hits+'/50 · '+seconds+' վրկ';
+                    line.textContent = tr('Սեղմի՛ր ըմբիշին · ')+hits+'/50 · '+seconds+tr(' վրկ');
                     return;
                 }
                 clearInterval(timer);
                 this.round = null;
                 document.getElementById('training').className='';
                 document.getElementById('autoClickerBtn').disabled = false;
-                const start = document.getElementById('fight');
-                start.hidden = false;
-                start.textContent = 'Կրկին խաղալ';
-                line.textContent = hits>=50 ? 'Հաղթեցի՛ր · 50/50' : 'Ժամանակն ավարտվեց · '+hits+'/50';
+                this.lastHits = hits;
+                this.showRoundResult(hits);
                 document.getElementById('challenge').hidden = false;
                 if (hits>=50 && !this.won) {
                     this.won = true;
@@ -617,11 +675,19 @@
                 }
             },
 
+            showRoundResult(hits) {
+                const start = document.getElementById('fight');
+                start.hidden = false;
+                start.textContent = tr('Կրկին խաղալ');
+                document.getElementById('trainingText').textContent = hits>=50 ?
+                    tr('Հաղթեցի՛ր · 50/50') : tr('Ժամանակն ավարտվեց · ')+hits+'/50';
+            },
+
             challengeFriend() {
                 const link = this.getReferralLink();
                 if (!link || !this.tg.openTelegramLink) return this.copyReferralLink();
                 this.tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+
-                    '&text='+encodeURIComponent('Կհասցնե՞ս 20 վայրկյանում 50 հարված կատարել։ 🤼'));
+                    '&text='+encodeURIComponent(tr('Կհասցնե՞ս 20 վայրկյանում 50 հարված կատարել։ 🤼')));
             },
 
             performClick(withHaptic) {
@@ -653,9 +719,9 @@
                 if (!owned && this.autoClickerEnabled) this.stopAuto();
                 btn.disabled=!!this.round || !this.dataLoaded || !!this.autoBusy;
                 btn.classList.toggle('success-btn',this.autoClickerEnabled);
-                btn.textContent=owned ? (this.autoClickerEnabled?'Անջատել':'Միացնել ավտոն') : 'Ավտո · 5 ⭐';
-                status.textContent=owned ? 'Ավտոսեղմում մինչև '+new Date(this.autoPass.until).toLocaleString('hy-AM',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) :
-                    this.autoMessage || 'Ավտոսեղմում · 24 ժամ · առանց ավտոմատ երկարացման';
+                btn.textContent=owned ? (this.autoClickerEnabled?tr('Անջատել'):tr('Միացնել ավտոն')) : tr('Ավտո · 5 ⭐');
+                status.textContent=owned ? tr('Ավտոսեղմում մինչև ')+new Date(this.autoPass.until).toLocaleString(window.WCLocale?.tag || 'hy-AM',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) :
+                    this.autoMessage || tr('Ավտոսեղմում · 24 ժամ · առանց ավտոմատ երկարացման');
             },
 
             stopAuto() {
@@ -685,7 +751,7 @@
                 if(r.ok) this.setAuto(r);
                 else if(this.ownsAuto()) this.autoRefresh=setTimeout(()=>void this.refreshAuto(),8000);
                 else {
-                    this.autoMessage='Կապի խնդիր։ Կրկին ստուգեք վճարումը։';
+                    this.autoMessage=tr('Կապի խնդիր։ Կրկին ստուգեք վճարումը։');
                     this.renderAuto();
                 }
             },
@@ -709,7 +775,7 @@
             async buyAuto() {
                 if(this.invoiceOpen || this.autoBusy || this.ownsAuto()) return;
                 this.invoiceOpen=this.autoBusy=true;
-                this.autoMessage='Ստուգում ենք Telegram Stars-ի վճարումները…';
+                this.autoMessage=tr('Ստուգում ենք Telegram Stars-ի վճարումները…');
                 this.renderAuto();
                 try {
                     const r=await this.requestInvoice('auto','auto24v1');
@@ -717,19 +783,19 @@
                     if(!r.ok || !r.invoiceUrl || !this.tg.openInvoice) throw Error('invoice');
                     const status=await new Promise(resolve=>this.tg.openInvoice(r.invoiceUrl,resolve));
                     if(!['paid','pending'].includes(status)) {
-                        this.autoMessage=status==='cancelled'?'':'Վճարումը չի կատարվել։';
+                        this.autoMessage=status==='cancelled'?'':tr('Վճարումը չի կատարվել։');
                         return;
                     }
-                    this.autoMessage='Սպասում ենք հաստատմանը…';
+                    this.autoMessage=tr('Սպասում ենք հաստատմանը…');
                     this.renderAuto();
                     for(const ms of [600,1500,3000,6000]) {
                         await new Promise(resolve=>setTimeout(resolve,ms));
                         await this.refreshAuto();
                         if(this.ownsAuto()) return;
                     }
-                    this.autoMessage='Ստուգեք վճարումը բոտում՝ /paysupport։';
+                    this.autoMessage=tr('Ստուգեք վճարումը բոտում՝ /paysupport։');
                 } catch {
-                    this.autoMessage='Վճարման խնդիր։ Գրեք բոտին՝ /paysupport։';
+                    this.autoMessage=tr('Վճարման խնդիր։ Գրեք բոտին՝ /paysupport։');
                 } finally {
                     this.invoiceOpen=this.autoBusy=false;
                     this.renderAuto();
@@ -791,7 +857,11 @@
                 document.querySelector('.content').scrollTop=0;
 
                 if (viewName === 'referrals') this.loadReferralsData();
-                if (viewName === 'business') {this.loadWithdrawalHistory();this.renderCashTotal();}
+                if (viewName === 'business') {
+                    void window.WCLocale.updateRates();
+                    this.loadWithdrawalHistory();
+                    this.renderCashTotal();
+                }
                 if (viewName === 'profile') this.updateProfileUI();
                 if (viewName === 'bonuses') this.checkRouletteTimer();
                 if (viewName === 'bonuses') this.startBonusesTimer();
@@ -809,14 +879,14 @@
                 document.getElementById('profileId').innerText = this.state.userId;
                 document.getElementById('profileBalance').innerText = `${this.state.score.toLocaleString()} 💰`;
                 document.getElementById('profileTotalEarned').innerText = `${this.state.totalEarned.toLocaleString()} 💰`;
-                document.getElementById('profileClickPower').innerText = `+${this.state.clickPower} մեկ սեղմման համար`;
-                document.getElementById('profileReferrer').innerText = this.state.myReferrerId ? this.state.myReferrerId : 'Բացակայում է';
+                document.getElementById('profileClickPower').innerText = `+${this.state.clickPower} ${tr('մեկ սեղմման համար')}`;
+                document.getElementById('profileReferrer').innerText = this.state.myReferrerId ? this.state.myReferrerId : tr('Բացակայում է');
                 document.getElementById('profileRefCount').innerText = this.state.refCount;
             },
 
             renderCashTotal() {
                 const el=document.getElementById('cashTotal');
-                if(el) el.textContent='Հաշվեկշիռ · '+this.state.score.toLocaleString()+' 💰';
+                if(el) el.textContent=tr('Հաշվեկշիռ · ')+this.state.score.toLocaleString()+' 💰';
             },
             updateWithdrawPreview() {
                 const input = document.getElementById('withdrawCoinsInput');
@@ -824,7 +894,7 @@
                 if (!input || !preview) return;
                 const coins = Math.max(0, parseInt(input.value, 10) || 0);
                 const amd = Math.floor(coins / (this.WITHDRAW_RATE_COINS / this.WITHDRAW_RATE_AMD));
-                preview.innerText = `= ${amd.toLocaleString()} ֏`;
+                preview.innerText = displayMoney(amd);
             },
 
             async submitWithdrawal() {
@@ -839,22 +909,22 @@
 
                 if (coins < this.MIN_WITHDRAW_COINS) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = `Նվազագույնը՝ ${this.MIN_WITHDRAW_COINS.toLocaleString()} 💰 (${this.WITHDRAW_RATE_AMD.toLocaleString()} ֏):`;
+                    msgEl.innerText = `${tr('Նվազագույնը՝')} ${this.MIN_WITHDRAW_COINS.toLocaleString()} 💰 (${displayMoney(this.WITHDRAW_RATE_AMD)})`;
                     return;
                 }
                 if (coins > this.state.score) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = "Բավարար մետաղադրամներ չկան:";
+                    msgEl.innerText = tr("Բավարար մետաղադրամներ չկան:");
                     return;
                 }
                 if (fullName.length < 2 || fullName.length > 120 || /\d/.test(fullName)) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = "Մուտքագրեք անուն ազգանունը:";
+                    msgEl.innerText = tr("Մուտքագրեք անուն ազգանունը:");
                     return;
                 }
                 if (!/^\d{4}$/.test(cardLast4)) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = "Մուտքագրեք միայն վերջին 4 թվանշանը։";
+                    msgEl.innerText = tr("Մուտքագրեք միայն վերջին 4 թվանշանը։");
                     return;
                 }
 
@@ -871,10 +941,10 @@
                 if (!result.ok) {
                     msgEl.style.color = "var(--accent-red)";
                     msgEl.innerText = ({
-                      'Pending withdrawal exists':'Դուք արդեն ունեք ստուգման փուլում գտնվող հայտ։',
-                      'Not enough coins':'Բավարար մետաղադրամներ չկան։',
-                      'network':'Կապի խնդիր։ Կրկին ուղարկելուց առաջ ստուգեք հայտերի պատմությունը։'
-                    })[result.error] || 'Ստուգեք տվյալները և փորձեք կրկին։';
+                      'Pending withdrawal exists':tr('Դուք արդեն ունեք ստուգման փուլում գտնվող հայտ։'),
+                      'Not enough coins':tr('Բավարար մետաղադրամներ չկան։'),
+                      'network':tr('Կապի խնդիր։ Կրկին ուղարկելուց առաջ ստուգեք հայտերի պատմությունը։')
+                    })[result.error] || tr('Ստուգեք տվյալները և փորձեք կրկին։');
                     void this.loadWithdrawalHistory();
                     if (result.user) this.applyUserState(result.user);
                     return;
@@ -887,48 +957,55 @@
                 this.updateWithdrawPreview();
 
                 msgEl.style.color = "var(--accent-green)";
-                msgEl.innerText = "✅ Հայտն ընդունված է, սպասեք հաստատման:";
+                msgEl.innerText = tr("✅ Հայտն ընդունված է, սպասեք հաստատման:");
 
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(`✅ Ձեր հայտն ընդունված է՝ ${result.amd.toLocaleString()} ֏: Հայտը կստուգվի ձեռքով։`);
+                if (this.tg.showAlert) this.tg.showAlert(`✅ ${tr('Ձեր հայտն ընդունված է՝')} ${displayMoney(result.amd)} · ${tr('Հայտը կստուգվի ձեռքով')}.`);
 
                 this.loadWithdrawalHistory();
             },
 
             async loadWithdrawalHistory() {
                 const result = await this.callApi('myWithdrawals');
+                this.withdrawalResult = result;
+                this.renderWithdrawalHistory();
+            },
+
+            renderWithdrawalHistory() {
+                const result = this.withdrawalResult;
+                if (!result) return;
                 const listEl = document.getElementById('withdrawalHistoryList');
                 if (!listEl) return;
 
                 if (!result.ok || !Array.isArray(result.withdrawals)) {
-                    listEl.textContent='Չհաջողվեց բեռնել պատմությունը։ Կրկին բացեք բաժինը։';
+                    listEl.textContent=tr('Չհաջողվեց բեռնել պատմությունը։ Կրկին բացեք բաժինը։');
                     return;
                 }
                 if (result.withdrawals.length === 0) {
-                    listEl.innerHTML = '<p style="color: var(--text-muted); font-size: 13px;">Հայտեր դեռ չկան:</p>';
+                    listEl.innerHTML = '<p class="emptyNotice">'+tr('Հայտեր դեռ չկան:')+'</p>';
                     return;
                 }
 
                 const statusText = {
-                    pending: '⏳ Սպասման մեջ',
-                    completed: '✅ Կատարված',
-                    rejected: '❌ Մերժված'
+                    pending: tr('⏳ Սպասման մեջ'),
+                    completed: tr('✅ Կատարված'),
+                    rejected: tr('❌ Մերժված')
                 };
 
                 listEl.innerHTML = result.withdrawals.map(w => `
                     <div class="card-item">
                         <div class="card-info">
-                            <h3>${w.amd_amount.toLocaleString()} ֏</h3>
-                            <p>${new Date(w.created_at).toLocaleDateString('hy-AM')}</p>
+                            <h3>${displayMoney(w.amd_amount)}</h3>
+                            <p>${new Date(w.created_at).toLocaleDateString(window.WCLocale?.tag || 'hy-AM')}</p>
                         </div>
-                        <div style="font-size: 12px; font-weight: bold;">${statusText[w.status] || w.status}</div>
+                        <div style="font-size: 12px; font-weight: bold;">${escapeHtml(statusText[w.status] || w.status)}</div>
                     </div>
                 `).join('');
             },
 
             updateShopUI() {
                 document.querySelectorAll('.currentPowerDisplay').forEach(el => el.innerText = this.state.clickPower);
-                document.getElementById('powerLabel').innerText = `+${this.state.clickPower} մեկ սեղմման համար`;
+                document.getElementById('powerLabel').innerText = `+${this.state.clickPower} ${tr('մեկ սեղմման համար')}`;
 
                 this.renderActiveShop();
                 this.renderShopTiersList();
@@ -962,16 +1039,16 @@
                 if (!nameEl || !costEl || !btnEl) return;
 
                 const tier = this.getCurrentShopTier();
-                nameEl.innerText = `${tier.name} (+1)`;
+                nameEl.innerText = `${tr(tier.name)} (+1)`;
 
                 if (this.state.clickPower >= this.MAX_POWER) {
-                    costEl.innerText = 'Առավելագույնն է';
-                    btnEl.innerText = 'ՄԱՔՍ';
+                    costEl.innerText = tr('Առավելագույնն է');
+                    btnEl.innerText = tr('ՄԱՔՍ');
                     btnEl.disabled = true;
                 } else {
                     const cost = this.state.clickPower * this.SHOP_COST_MULTIPLIER;
-                    costEl.innerText = `Գինը՝ ${cost.toLocaleString()} 💰`;
-                    btnEl.innerText = 'Գնել (+1)';
+                    costEl.innerText = `${tr('Գինը՝')} ${cost.toLocaleString()} 💰`;
+                    btnEl.innerText = tr('Գնել (+1)');
                     btnEl.disabled = false;
                     btnEl.onclick = () => this.buyClickPower();
                 }
@@ -984,17 +1061,17 @@
                 listEl.innerHTML = this.SHOP_TIERS.map(tier => {
                     let statusHtml;
                     if (this.state.clickPower > tier.to) {
-                        statusHtml = `<span style="color: var(--accent-green); font-size: 12px; font-weight: bold;">✅ Ավարտված</span>`;
+                        statusHtml = `<span style="color: var(--accent-green); font-size: 12px; font-weight: bold;">✅ ${tr('Ավարտված')}</span>`;
                     } else if (this.state.clickPower >= tier.from) {
-                        statusHtml = `<span style="color: var(--accent-gold); font-size: 12px; font-weight: bold;">▶ Ընթացիկ</span>`;
+                        statusHtml = `<span style="color: var(--accent-gold); font-size: 12px; font-weight: bold;">▶ ${tr('Ընթացիկ')}</span>`;
                     } else {
-                        statusHtml = `<span style="color: var(--text-muted); font-size: 12px;">🔒 ${tier.from} ուժից</span>`;
+                        statusHtml = `<span style="color: var(--text-muted); font-size: 12px;">🔒 ${tier.from} ${tr('ուժից')}</span>`;
                     }
                     return `
                         <div class="card-item">
                             <div class="card-info">
-                                <h3 style="font-size: 13px;">${tier.name}</h3>
-                                <p>Ուժը՝ ${tier.from}–${tier.to}</p>
+                                <h3 style="font-size: 13px;">${tr(tier.name)}</h3>
+                                <p>${tr('Ուժը՝')} ${tier.from}–${tier.to}</p>
                             </div>
                             ${statusHtml}
                         </div>
@@ -1007,7 +1084,7 @@
                 if (this.buyingUpgrade) return;
                 this.buyingUpgrade = true;
                 const button = document.getElementById('buyBtn1');
-                if (button) { button.disabled = true; button.innerText = '⏳ Գնում ենք...'; }
+                if (button) { button.disabled = true; button.innerText = tr('⏳ Գնում ենք...'); }
                 const result = await this.flushBeforeAction()
                     ? await this.callApi('buyUpgrade', { itemId:1, clicks:0 })
                     : {ok:false,error:'network'};
@@ -1016,9 +1093,9 @@
 
                     if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('error');
                     const message = result.error === 'Not enough coins'
-                        ? 'Մետաղադրամները բավարար չեն։'
-                        : result.error === 'network' ? 'Կապի խնդիր։ Փորձեք կրկին։'
-                        : 'Գնումը չհաջողվեց։ Փորձեք կրկին։';
+                        ? tr('Մետաղադրամները բավարար չեն։')
+                        : result.error === 'network' ? tr('Կապի խնդիր։ Փորձեք կրկին։')
+                        : tr('Գնումը չհաջողվեց։ Փորձեք կրկին։');
                     if (this.tg.showAlert) this.tg.showAlert(message); else alert(message);
                     if (result.user) this.applyUserState(result.user);
                     this.updateShopUI();
@@ -1057,7 +1134,7 @@
 
             shareReferralLink() {
                 const link = this.getReferralLink();
-                if (!link) return this.referralNotice('Հղումը դեռ հասանելի չէ։ Փորձե՛ք նորից Telegram-ում։');
+                if (!link) return this.referralNotice(tr('Հղումը դեռ հասանելի չէ։ Փորձե՛ք նորից Telegram-ում։'));
                 const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}`;
                 if (typeof this.tg.openTelegramLink === 'function') {
                     try { this.tg.openTelegramLink(shareUrl); return; } catch (_) {}
@@ -1067,8 +1144,8 @@
 
             async copyReferralLink() {
                 const link = this.getReferralLink();
-                if (!link) return this.referralNotice('Հղումը դեռ հասանելի չէ։ Փորձե՛ք նորից Telegram-ում։');
-                const success = () => this.referralNotice('Հղումը պատճենված է։');
+                if (!link) return this.referralNotice(tr('Հղումը դեռ հասանելի չէ։ Փորձե՛ք նորից Telegram-ում։'));
+                const success = () => this.referralNotice(tr('Հղումը պատճենված է։'));
                 try {
                     if (navigator.clipboard?.writeText) {
                         await navigator.clipboard.writeText(link);
@@ -1083,13 +1160,13 @@
 
                 const showSuccess = () => {
                     if (this.tg.HapticFeedback) this.tg.HapticFeedback.selectionChanged();
-                    if (this.tg.showAlert) this.tg.showAlert("Ձեր ID-ն պատճենված է՝ " + idText);
-                    else alert("ID-ն պատճենված է:");
+                    if (this.tg.showAlert) this.tg.showAlert(tr("Ձեր ID-ն պատճենված է՝ ") + idText);
+                    else alert(tr("ID-ն պատճենված է:"));
                 };
 
                 const showFailure = () => {
-                    if (this.tg.showAlert) this.tg.showAlert("Ձեր ID-ն՝ " + idText + " (չհաջողվեց ավտոմատ պատճենել)");
-                    else alert("Ձեր ID-ն՝ " + idText);
+                    if (this.tg.showAlert) this.tg.showAlert(tr("Ձեր ID-ն՝ ") + idText + tr(" (չհաջողվեց ավտոմատ պատճենել)"));
+                    else alert(tr("Ձեր ID-ն՝ ") + idText);
                 };
 
                 if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1120,12 +1197,19 @@
 
             async loadUserData() {
                 const result = await this.callApi('load');
-                if (!result.ok) {
-                    console.error('Բեռնման սխալ');
+                if (!result.ok || !result.user) {
+                    window.WCLocale.failed();
+                    console.error(tr('Բեռնման սխալ'));
                     return;
                 }
 
+                window.WCLocale.loaded(result.user.ui_language);
+                if (!this.tg.initDataUnsafe?.user?.first_name) {
+                    this.state.userName = tr('Խաղացող');
+                    document.getElementById('username').innerText = this.state.userName;
+                }
                 this.applyUserState(result.user);
+                this.checkRouletteTimer();
 
                 if (result.battlePass) {
                     this.state.bpLevels = result.battlePass.levels || [];
@@ -1165,7 +1249,7 @@
             async loadReferralsData() {
                 const result = await this.callApi('referralsList');
                 if (!result.ok) {
-                    console.error('Հղումների բեռնման սխալ');
+                    console.error(tr('Հղումների բեռնման սխալ'));
                     return;
                 }
 
@@ -1181,14 +1265,14 @@
                 const listEl = document.getElementById('refList');
                 const refs = result.refs || [];
                 if (refs.length === 0) {
-                    listEl.innerHTML = '<p style="color: var(--text-muted); font-size: 13px;">Դուք դեռևս հրավիրվածներ չունեք:</p>';
+                    listEl.innerHTML = '<p class="emptyNotice">'+tr('Դուք դեռևս հրավիրվածներ չունեք:')+'</p>';
                     return;
                 }
 
                 listEl.innerHTML = refs.map(r => `
                     <div class="card-item">
                         <div class="card-info">
-                            <h3>${escapeHtml(r.username) || 'Խաղացող'}</h3>
+                            <h3>${escapeHtml(r.username) || tr('Խաղացող')}</h3>
                             <p>ID: ${r.telegram_id}</p>
                         </div>
                         <div style="font-size: 13px; font-weight: bold; color: var(--accent-gold);">
@@ -1207,7 +1291,7 @@
                 document.getElementById('claimRefBtn').disabled = true;
 
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(`🎉 Դուք հաջողությամբ ստացաք ձեր բոնուսը՝ +${result.claimed.toLocaleString()} 💰!`);
+                if (this.tg.showAlert) this.tg.showAlert(`🎉 ${tr('Դուք հաջողությամբ ստացաք ձեր բոնուսը՝')} +${result.claimed.toLocaleString()} 💰!`);
 
                 this.loadReferralsData();
             },
@@ -1218,13 +1302,13 @@
 
                 if (!this.dataLoaded) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = "Տվյալները դեռ բեռնվում են, փորձեք մի փոքր ուշ:";
+                    msgEl.innerText = tr("Տվյալները դեռ բեռնվում են, փորձեք մի փոքր ուշ:");
                     return;
                 }
 
                 if (this.state.myReferrerId) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = "Դուք արդեն ունեք հրավիրող:";
+                    msgEl.innerText = tr("Դուք արդեն ունեք հրավիրող:");
                     return;
                 }
 
@@ -1232,13 +1316,13 @@
 
                 if (!refIdInput || isNaN(refIdInput)) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = "Մուտքագրեք ճիշտ ID:";
+                    msgEl.innerText = tr("Մուտքագրեք ճիշտ ID:");
                     return;
                 }
 
                 if (refIdInput === this.state.userId) {
                     msgEl.style.color = "var(--accent-red)";
-                    msgEl.innerText = "Չեք կարող մուտքագրել ձեր սեփական ID-ն:";
+                    msgEl.innerText = tr("Չեք կարող մուտքագրել ձեր սեփական ID-ն:");
                     return;
                 }
 
@@ -1247,8 +1331,8 @@
                 if (!result.ok) {
                     msgEl.style.color = "var(--accent-red)";
                     msgEl.innerText = result.error === 'Referrer not found'
-                        ? "Այդպիսի ID-ով օգտատեր չի գտնվել:"
-                        : "Սերվերի սխալ: Փորձեք փոքր-ինչ ուշ:";
+                        ? tr("Այդպիսի ID-ով օգտատեր չի գտնվել:")
+                        : tr("Սերվերի սխալ: Փորձեք փոքր-ինչ ուշ:");
                     return;
                 }
 
@@ -1256,11 +1340,11 @@
                 document.getElementById('manualRefBlock').style.display = 'none';
 
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert("✅ ID-ն հաջողությամբ ակտիվացված է: Ձեզ շնորհվեց +5,000 💰 բոնուս:");
+                if (this.tg.showAlert) this.tg.showAlert(tr("✅ ID-ն հաջողությամբ ակտիվացված է: Ձեզ շնորհվեց +5,000 💰 բոնուս:"));
             },
 
             openSupport() {
-                const url = 'https://wrestling-clicker-2.vercel.app/support.html';
+                const url = 'https://wrestling-clicker-2.vercel.app/support.html?lang='+window.WCLocale.language;
                 if (this.tg.openLink) this.tg.openLink(url);
                 else window.open(url, '_blank');
             },
@@ -1279,14 +1363,14 @@
 
                     if (diff <= 0) {
                         spinBtn.disabled = false;
-                        timerEl.innerText = "Անիվը հասանելի է պտտելու համար:";
+                        timerEl.innerText = tr("Անիվը հասանելի է պտտելու համար:");
                         clearInterval(this.timerInterval);
                     } else {
                         spinBtn.disabled = true;
                         const hours = Math.floor(diff / (1000 * 60 * 60));
                         const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
                         const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-                        timerEl.innerText = `Հաջորդ պտույտը՝ ${hours}ժ ${minutes}ր ${seconds}վ հետո`;
+                        timerEl.innerText = `${tr('Հաջորդ պտույտը՝')} ${hours}${tr('ժ')} ${minutes}${tr('ր')} ${seconds}${tr('վ հետո')}`;
                     }
                 };
 
@@ -1348,9 +1432,9 @@
                     }
                     return `
                         <div style="${style} border-radius: 8px; padding: 6px 2px; text-align: center;">
-                            <div style="font-size: 10px; margin-bottom: 2px;">${day}օր</div>
+                            <div style="font-size: 10px; margin-bottom: 2px;">${day} ${tr('օր')}</div>
                             <div style="font-size: 12px;">${label}</div>
-                            <div style="font-size: 9px; margin-top: 2px;">${(reward / 1000)}հ</div>
+                            <div style="font-size: 9px; margin-top: 2px;">${(reward / 1000)} ${tr('հ')}</div>
                         </div>
                     `;
                 }).join('');
@@ -1358,7 +1442,7 @@
                 if (canClaim) {
                     const rewardForNext = this.DAILY_BONUS_REWARDS[nextClaimDay - 1];
                     btnEl.disabled = false;
-                    btnEl.innerText = `Ստանալ (+${rewardForNext.toLocaleString()} 💰)`;
+                    btnEl.innerText = `${tr('Ստանալ')} (+${rewardForNext.toLocaleString()} 💰)`;
                     msgEl.innerText = '';
                 } else {
                     btnEl.disabled = true;
@@ -1366,8 +1450,8 @@
                     const hours = Math.floor(diff / (1000 * 60 * 60));
                     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
                     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-                    btnEl.innerText = 'Ստացված է';
-                    msgEl.innerText = `Հաջորդ բոնուսը՝ ${hours}ժ ${minutes}ր ${seconds}վ հետո`;
+                    btnEl.innerText = tr('Ստացված է');
+                    msgEl.innerText = `${tr('Հաջորդ բոնուսը՝')} ${hours}${tr('ժ')} ${minutes}${tr('ր')} ${seconds}${tr('վ հետո')}`;
                 }
             },
 
@@ -1381,7 +1465,7 @@
                 if (!result.ok) {
                     if (msgEl) {
                         msgEl.style.color = 'var(--accent-red)';
-                        msgEl.innerText = 'Դեռ ժամանակը չի հասել:';
+                        msgEl.innerText = tr('Դեռ ժամանակը չի հասել:');
                     }
                     if (result.user) this.applyUserState(result.user);
                     return;
@@ -1389,55 +1473,55 @@
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(`🎉 ${result.streakDay}-րդ օրվա բոնուս՝ +${result.reward.toLocaleString()} 💰!`);
+                if (this.tg.showAlert) this.tg.showAlert(`🎉 ${result.streakDay}${tr('-րդ օրվա բոնուս՝')} +${result.reward.toLocaleString()} 💰!`);
                 if (msgEl) msgEl.style.color = 'var(--text-muted)';
             },
 
             renderWatchAdButton() {
  const btn=document.getElementById('watchAdBtn'),msg=document.getElementById('watchAdMsg');
  if(!btn)return;
- if(!this.rewardedReady){btn.disabled=true;btn.innerText='🔒 Ժամանակավորապես անհասանելի';if(msg)msg.innerText='Գովազդային պարգևատրումը դեռ ակտիվացված չէ։ Հասանելի կլինի միայն հաստատված դիտումների համար։';return;}
+ if(!this.rewardedReady){btn.disabled=true;btn.innerText=tr('🔒 Ժամանակավորապես անհասանելի');if(msg)msg.innerText=tr('Գովազդային պարգևատրումը դեռ ակտիվացված չէ։ Հասանելի կլինի միայն հաստատված դիտումների համար։');return;}
  const left=(this.state.lastAdRewardClaim||0)+this.AD_REWARD_COOLDOWN_MS-Date.now();
- btn.disabled=left>0;btn.innerText=left>0?'⏳ '+Math.ceil(left/1000)+' վրկ':'Դիտել գովազդ';
+ btn.disabled=left>0;btn.innerText=left>0?'⏳ '+Math.ceil(left/1000)+tr(' վրկ'):tr('Դիտել գովազդ');
 },
 
             async watchAdForCoins() {
  const msg=document.getElementById('watchAdMsg'),btn=document.getElementById('watchAdBtn');
- if(!this.rewardedReady||typeof window.show_11598709!=='function'){if(msg)msg.innerText='Գովազդը դեռ հասանելի չէ։';return;}
+ if(!this.rewardedReady||typeof window.show_11598709!=='function'){if(msg)msg.innerText=tr('Գովազդը դեռ հասանելի չէ։');return;}
  if(btn)btn.disabled=true;
- if(msg)msg.innerText='Բեռնվում է գովազդ...';
+ if(msg)msg.innerText=tr('Բեռնվում է գովազդ...');
  try{
    const result=await window.show_11598709({type:'end',ymid:'rc_'+this.state.userId+'_'+crypto.randomUUID(),requestVar:'bonus_ad',catchIfNoFeed:true});
-   if(!result||result.reward_event_type!=='valued'){if(msg)msg.innerText='Հաստատված դիտում չկա․ մետաղադրամներ չեն ավելացվել։';}
+   if(!result||result.reward_event_type!=='valued'){if(msg)msg.innerText=tr('Հաստատված դիտում չկա․ մետաղադրամներ չեն ավելացվել։');}
    else{
-     if(msg)msg.innerText='Ստուգում ենք դիտումը սերվերում։ Մետաղադրամները կավելանան հաստատումից հետո։';
+     if(msg)msg.innerText=tr('Ստուգում ենք դիտումը սերվերում։ Մետաղադրամները կավելանան հաստատումից հետո։');
      setTimeout(async()=>{const x=await this.callApi('load');if(x.ok)this.applyUserState(x.user);this.renderWatchAdButton();},2500);
    }
- }catch(e){if(msg)msg.innerText='Գովազդ չկա։ Փորձեք ավելի ուշ։';}
+ }catch(e){if(msg)msg.innerText=tr('Գովազդ չկա։ Փորձեք ավելի ուշ։');}
  this.renderWatchAdButton();
 },
 
             renderPopupRewardButton() {
  const btn=document.getElementById('popupRewardBtn'),msg=document.getElementById('popupRewardMsg');
  if(!btn)return;
- if(!this.rewardedReady){btn.disabled=true;btn.innerText='🔒 Ժամանակավորապես անհասանելի';if(msg)msg.innerText='Գովազդային պարգևատրումը դեռ ակտիվացված չէ։ Հասանելի կլինի միայն հաստատված դիտումների համար։';return;}
+ if(!this.rewardedReady){btn.disabled=true;btn.innerText=tr('🔒 Ժամանակավորապես անհասանելի');if(msg)msg.innerText=tr('Գովազդային պարգևատրումը դեռ ակտիվացված չէ։ Հասանելի կլինի միայն հաստատված դիտումների համար։');return;}
  const left=(this.state.lastPopupRewardClaim||0)+this.AD_REWARD_COOLDOWN_MS-Date.now();
- btn.disabled=left>0;btn.innerText=left>0?'⏳ '+Math.ceil(left/1000)+' վրկ':'Ստանալ';
+ btn.disabled=left>0;btn.innerText=left>0?'⏳ '+Math.ceil(left/1000)+tr(' վրկ'):tr('Ստանալ');
 },
 
             async claimPopupReward() {
  const msg=document.getElementById('popupRewardMsg'),btn=document.getElementById('popupRewardBtn');
- if(!this.rewardedReady||typeof window.show_11598709!=='function'){if(msg)msg.innerText='Գովազդը դեռ հասանելի չէ։';return;}
+ if(!this.rewardedReady||typeof window.show_11598709!=='function'){if(msg)msg.innerText=tr('Գովազդը դեռ հասանելի չէ։');return;}
  if(btn)btn.disabled=true;
- if(msg)msg.innerText='Բեռնվում է...';
+ if(msg)msg.innerText=tr('Բեռնվում է...');
  try{
    const result=await window.show_11598709({type:'pop',ymid:'rp_'+this.state.userId+'_'+crypto.randomUUID(),requestVar:'bonus_popup',catchIfNoFeed:true});
-   if(!result||result.reward_event_type!=='valued'){if(msg)msg.innerText='Գովազդի հաստատումը դեռ չկա։';}
+   if(!result||result.reward_event_type!=='valued'){if(msg)msg.innerText=tr('Գովազդի հաստատումը դեռ չկա։');}
    else{
-     if(msg)msg.innerText='Ստուգում ենք դիտումը սերվերում։';
+     if(msg)msg.innerText=tr('Ստուգում ենք դիտումը սերվերում։');
      setTimeout(async()=>{const x=await this.callApi('load');if(x.ok)this.applyUserState(x.user);this.renderPopupRewardButton();},2500);
    }
- }catch(e){if(msg)msg.innerText='Գովազդ չկա։ Փորձեք ավելի ուշ։';}
+ }catch(e){if(msg)msg.innerText=tr('Գովազդ չկա։ Փորձեք ավելի ուշ։');}
  this.renderPopupRewardButton();
 },
 
@@ -1445,7 +1529,7 @@
                 const result=await this.callApi('notificationPreference');
                 const note=document.getElementById('newsProfileStatus');
                 const dialog=document.getElementById('newsOptInDialog');
-                if(!result.ok) { note.textContent='Ծանուցումների կարգավորումը հասանելի չէ։'; return; }
+                if(!result.ok) { note.textContent=tr('Ծանուցումների կարգավորումը հասանելի չէ։'); return; }
                 this.newsPreference={enabled:result.enabled===true,answered:result.answered===true};
                 this.renderNewsPreference();
                 this.offerNews();
@@ -1465,8 +1549,8 @@
                 const dialog=document.getElementById('newsOptInDialog');
                 const enabled=this.newsPreference?.enabled===true;
                 button.disabled=!this.newsPreference || Boolean(this.newsPreferenceBusy);
-                button.textContent=enabled?'Անջատել':'Միացնել';
-                note.textContent=enabled?'Ծանուցումները միացված են։':'Ծանուցումներն անջատված են։';
+                button.textContent=enabled?tr('Անջատել'):tr('Միացնել');
+                note.textContent=enabled?tr('Ծանուցումները միացված են։'):tr('Ծանուցումներն անջատված են։');
                 for(const choice of dialog.querySelectorAll('button')) choice.disabled=Boolean(this.newsPreferenceBusy);
                 this.renderNewsBonus();
             },
@@ -1492,7 +1576,7 @@
                     this.newsPreference={enabled:result.enabled===true,answered:true};
                     if(dialog.open) dialog.close();
                 } catch (_) {
-                    const message='Չհաջողվեց պահպանել ընտրությունը։ Փորձիր կրկին։';
+                    const message=tr('Չհաջողվեց պահպանել ընտրությունը։ Փորձիր կրկին։');
                     this.newsPreferenceError=message;
                 } finally {
                     this.newsPreferenceBusy=false;
@@ -1508,7 +1592,7 @@
                 const button=document.getElementById('newsBonusButton');
                 const claimed=Boolean(this.state.newsBonusClaimed);
                 button.disabled=claimed || !this.newsPreference || Boolean(this.newsPreferenceBusy || this.newsBonusBusy);
-                button.textContent=claimed?'Ստացված է':this.newsPreference?.enabled?'Ստանալ բոնուսը':'Միացնել և ստանալ';
+                button.textContent=claimed?tr('Ստացված է'):this.newsPreference?.enabled?tr('Ստանալ բոնուսը'):tr('Միացնել և ստանալ');
             },
 
             async claimNewsBonus() {
@@ -1516,7 +1600,7 @@
                 if(!this.newsPreference || this.newsBonusBusy || this.newsPreferenceBusy || this.state.newsBonusClaimed) return;
                 if(!this.newsPreference.enabled && this.tg.initDataUnsafe?.user?.allows_write_to_pm!==true &&
                    typeof this.tg.requestWriteAccess!=='function'){
-                    note.textContent='Բացիր խաղը Telegram-ի վերջին տարբերակով։';
+                    note.textContent=tr('Բացիր խաղը Telegram-ի վերջին տարբերակով։');
                     return;
                 }
                 this.newsBonusBusy=true;
@@ -1525,15 +1609,15 @@
                 try {
                     if(!this.newsPreference.enabled) await this.setNewsPreference(true);
                     if(!this.newsPreference.enabled){
-                        note.textContent='Բոնուսը հասանելի է ծանուցումները միացնելուց հետո։';
+                        note.textContent=tr('Բոնուսը հասանելի է ծանուցումները միացնելուց հետո։');
                         return;
                     }
                     const result=await this.callApi('claimNotificationBonus');
                     if(!result.ok || !result.user) throw new Error('Bonus unavailable');
                     this.applyUserState(result.user);
-                    note.textContent=result.reward===200000?'Հաշվեկշռիդ ավելացավ 200 000 մետաղադրամ։':'Բոնուսն արդեն ստացել ես։';
+                    note.textContent=result.reward===200000?tr('Հաշվեկշռիդ ավելացավ 200 000 մետաղադրամ։'):tr('Բոնուսն արդեն ստացել ես։');
                 } catch (_) {
-                    note.textContent='Չհաջողվեց ստանալ բոնուսը։ Փորձիր կրկին։';
+                    note.textContent=tr('Չհաջողվեց ստանալ բոնուսը։ Փորձիր կրկին։');
                 } finally {
                     this.newsBonusBusy=false;
                     this.renderNewsBonus();
@@ -1566,7 +1650,7 @@
                 if (!button) return;
                 const claimed = Boolean(this.state.channelBonusClaimed);
                 button.disabled = claimed || !this.newsChannelUrl || Boolean(this.channelBonusPending);
-                button.textContent = claimed ? 'Ստացված է ✅' : '✅ Ստուգել և ստանալ';
+                button.textContent = claimed ? tr('Ստացված է ✅') : tr('✅ Ստուգել և ստանալ');
             },
 
             async claimChannelBonus() {
@@ -1578,7 +1662,7 @@
                 if (btnEl) btnEl.disabled = true;
                 if (msgEl) {
                     msgEl.style.color = 'var(--text-muted)';
-                    msgEl.innerText = 'Ստուգվում է...';
+                    msgEl.innerText = tr('Ստուգվում է...');
                 }
 
                 const result = await this.callApi('claimChannelBonus').catch(() => ({ok: false, error: 'Channel check unavailable'}));
@@ -1588,10 +1672,10 @@
                     if (msgEl) {
                         msgEl.style.color = 'var(--accent-red)';
                         msgEl.innerText = result.error === 'Already claimed'
-                            ? 'Դուք արդեն ստացել եք այս բոնուսը:'
+                            ? tr('Դուք արդեն ստացել եք այս բոնուսը:')
                             : result.error === 'Not subscribed'
-                                ? 'Դուք դեռ բաժանորդագրված չեք ալիքին։ Բացեք ալիքը և բաժանորդագրվեք։'
-                                : 'Չհաջողվեց ստուգել բաժանորդագրությունը։ Փորձեք ավելի ուշ։';
+                                ? tr('Դուք դեռ բաժանորդագրված չեք ալիքին։ Բացեք ալիքը և բաժանորդագրվեք։')
+                                : tr('Չհաջողվեց ստուգել բաժանորդագրությունը։ Փորձեք ավելի ուշ։');
                     }
                     if (result.user) this.applyUserState(result.user);
                     this.renderChannelBonusButton();
@@ -1600,10 +1684,10 @@
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(`🎉 +${result.reward.toLocaleString()} 💰 ստացվեց!`);
+                if (this.tg.showAlert) this.tg.showAlert(`🎉 +${result.reward.toLocaleString()} 💰 ${tr('ստացվեց')}!`);
                 if (msgEl) {
                     msgEl.style.color = 'var(--accent-green)';
-                    msgEl.innerText = 'Ստացված է ✅';
+                    msgEl.innerText = tr('Ստացված է ✅');
                 }
                 this.renderChannelBonusButton();
             },
@@ -1630,19 +1714,19 @@
                     const biz = this.BUSINESSES.find(b => b.id === id);
                     return sum + (biz ? biz.incomePerHour : 0);
                 }, 0);
-                if (incomeEl) incomeEl.innerText = `${totalIncome.toLocaleString()} 💰/ժ`;
+                if (incomeEl) incomeEl.innerText = `${totalIncome.toLocaleString()} 💰/${tr('ժ')}`;
 
                 listEl.innerHTML = this.BUSINESSES.map(biz => {
                     const isOwned = owned.includes(biz.id);
                     return `
                         <div class="card-item">
                             <div class="card-info">
-                                <h3>${biz.name}</h3>
-                                <p>Եկամուտ՝ ${biz.incomePerHour.toLocaleString()} 💰/ժ</p>
-                                <p class="cost">Գինը՝ ${biz.cost.toLocaleString()} 💰</p>
+                                <h3>${tr(biz.name)}</h3>
+                                <p>${tr('Եկամուտ՝')} ${biz.incomePerHour.toLocaleString()} 💰/${tr('ժ')}</p>
+                                <p class="cost">${tr('Գինը՝')} ${biz.cost.toLocaleString()} 💰</p>
                             </div>
                             <button class="action-btn ${isOwned ? 'success-btn' : ''}" ${isOwned ? 'disabled' : ''} onclick="app.buyBusiness(${biz.id})">
-                                ${isOwned ? '✅ Ունեք' : 'Գնել'}
+                                ${isOwned ? tr('✅ Ունեք') : tr('Գնել')}
                             </button>
                         </div>
                     `;
@@ -1653,14 +1737,14 @@
                 if (this.buyingBusiness) return;
                 this.buyingBusiness = true;
                 const button = document.querySelector(`#businessesList button[onclick="app.buyBusiness(${businessId})"]`);
-                if (button) { button.disabled = true; button.innerText = '⏳ Գնում ենք...'; }
+                if (button) { button.disabled = true; button.innerText = tr('⏳ Գնում ենք...'); }
                 const result = await this.callApi('buyBusiness', { businessId });
                 this.buyingBusiness = false;
                 if (!result.ok) {
                     if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('error');
-                    const message = result.error === 'Not enough coins' ? 'Մետաղադրամները բավարար չեն։'
-                        : result.error === 'Already owned' ? 'Դուք արդեն ունեք այս բիզնեսը։'
-                        : 'Կապի կամ սերվերի սխալ։ Փորձեք կրկին։';
+                    const message = result.error === 'Not enough coins' ? tr('Մետաղադրամները բավարար չեն։')
+                        : result.error === 'Already owned' ? tr('Դուք արդեն ունեք այս բիզնեսը։')
+                        : tr('Կապի կամ սերվերի սխալ։ Փորձեք կրկին։');
                     if (this.tg.showAlert) this.tg.showAlert(message); else alert(message);
                     if (result.user) this.applyUserState(result.user);
                     this.renderBusinesses();
@@ -1669,7 +1753,7 @@
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert('✅ Բիզնեսը հաջողությամբ ձեռք է բերվել!');
+                if (this.tg.showAlert) this.tg.showAlert(tr('✅ Բիզնեսը հաջողությամբ ձեռք է բերվել!'));
             },
 
             businessIncomeTickInterval: null,
@@ -1720,14 +1804,14 @@
                 const result = await this.callApi('collectBusinessIncome');
 
                 if (!result.ok) {
-                    if (this.tg.showAlert) this.tg.showAlert('Դեռ ոչինչ չի կուտակվել:');
+                    if (this.tg.showAlert) this.tg.showAlert(tr('Դեռ ոչինչ չի կուտակվել:'));
                     return;
                 }
 
                 this.applyUserState(result.user);
                 this.showFloatingCollectButton(0);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(`🎉 +${result.collected.toLocaleString()} 💰 հավաքվեց!`);
+                if (this.tg.showAlert) this.tg.showAlert(`🎉 +${result.collected.toLocaleString()} 💰 ${tr('հավաքվեց')}!`);
             },
 
             async spinRoulette() {
@@ -1738,18 +1822,18 @@
                 const resultEl = document.getElementById('rouletteResult');
                 wheel.style.transition = 'transform .9s cubic-bezier(.12,.7,.2,1)';
                 wheel.style.transform = `rotate(${Math.random() * 720 + 1080}deg)`;
-                resultEl.innerText = "Անիվը պտտվում է...";
+                resultEl.innerText = tr("Անիվը պտտվում է...");
                 // A confirmed server prize is displayed immediately; no arbitrary 3-second hold.
                 const result = await this.callApi('spin');
                 if (!result.ok) {
                     resultEl.innerText = result.error === 'network'
-                        ? 'Կապի խնդիր․ կրկին փորձեք։' : 'Անիվը դեռ հասանելի չէ։';
+                        ? tr('Կապի խնդիր․ կրկին փորձեք։') : tr('Անիվը դեռ հասանելի չէ։');
                     if (result.user) this.applyUserState(result.user);
                     this.checkRouletteTimer();
                     return;
                 }
                 this.applyUserState(result.user);
-                resultEl.innerText = `🎉 Դուք շահեցիք ${result.prize.toLocaleString()} 💰!`;
+                resultEl.innerText = `🎉 ${tr('Դուք շահեցիք')} ${result.prize.toLocaleString()} 💰!`;
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
                 this.checkRouletteTimer();
             },
@@ -1780,7 +1864,7 @@
 
                 const maxLevel = this.state.bpMaxLevel || 100;
                 const level = this.bpLevelFromPoints(this.state.bpPoints || 0);
-                labelEl.innerText = `Մակարդակ ${level}/${maxLevel}${this.state.bpPremium ? ' 🎖' : ''}`;
+                labelEl.innerText = `${tr('Մակարդակ')} ${level}/${maxLevel}${this.state.bpPremium ? ' 🎖' : ''}`;
                 let remaining = this.state.bpPoints || 0;
                 let first = 0;
                 for (let n=1;n<=level;n++) {
@@ -1789,13 +1873,13 @@
                 }
                 const next = this.bpPointsForLevel(level+1);
                 fillEl.style.width = (level>=maxLevel ? 100 : Math.floor(100*remaining/next)) + '%';
-                if (level<maxLevel) labelEl.innerText = 'Մակ. '+level+' · մնաց '+(next-remaining)+' միավոր';
+                if (level<maxLevel) labelEl.innerText = tr('Մակ. ')+level+tr(' · մնաց ')+(next-remaining)+tr(' միավոր');
                 const btn = document.getElementById('freeReward');
                 this.freeLevel = first;
                 btn.hidden = !first;
                 if (first) {
                     const amount = this.state.bpLevels?.[first-1]?.free?.coins;
-                    btn.textContent = '🎁 Ստանալ '+(amount ? amount.toLocaleString()+' 💰' : 'մրցանակը')+' · Մակ. '+first;
+                    btn.textContent = tr('🎁 Ստանալ ')+(amount ? amount.toLocaleString()+' 💰' : tr('մրցանակը'))+tr(' · Մակ. ')+first;
                 }
             },
 
@@ -1812,10 +1896,10 @@
                 if (!el || !this.state.bpSeasonEndsAt) return;
                 const update = () => {
                     const msLeft = this.state.bpSeasonEndsAt - Date.now();
-                    if (msLeft <= 0) { el.innerText = 'Սեզոնը ավարտվում է...'; return; }
+                    if (msLeft <= 0) { el.innerText = tr('Սեզոնը ավարտվում է...'); return; }
                     const days = Math.floor(msLeft / (24 * 60 * 60 * 1000));
                     const hours = Math.floor((msLeft % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
-                    el.innerText = `Սեզոնն ավարտվում է ${days} օր ${hours} ժամից`;
+                    el.innerText = `${tr('Սեզոնն ավարտվում է')} ${days} ${tr('օր')} ${hours} ${tr('ժամից')}`;
                 };
                 update();
                 clearInterval(this.bpSeasonTimerInterval);
@@ -1836,10 +1920,10 @@
                 const premiumPriceEl = document.getElementById('bpPremiumPriceLabel');
                 if (premiumPriceEl) premiumPriceEl.innerText = this.state.bpPremiumPrice || 500;
                 if (isPremium) {
-                    if (premiumStatusEl) premiumStatusEl.innerText = 'Պրեմիում գիծը ակտիվ է այս սեզոնում';
+                    if (premiumStatusEl) premiumStatusEl.innerText = tr('Պրեմիում գիծը ակտիվ է այս սեզոնում');
                     if (premiumBtnEl) premiumBtnEl.style.display = 'none';
                 } else {
-                    if (premiumStatusEl) premiumStatusEl.innerText = 'Մինչև սեզոնի ավարտը՝ հատուկ նշան և մինչև 280 💎՝ բոլոր մակարդակներն անցնելու դեպքում։';
+                    if (premiumStatusEl) premiumStatusEl.innerText = tr('Մինչև սեզոնի ավարտը՝ հատուկ նշան և մինչև 280 💎՝ բոլոր մակարդակներն անցնելու դեպքում։');
                     if (premiumBtnEl) premiumBtnEl.style.display = 'block';
                 }
 
@@ -1852,7 +1936,7 @@
                     if (claimed) { btnLabel = '✅'; btnDisabled = true; btnClass = 'success-btn'; }
                     else if (needsPremium) { btnLabel = '🔒'; btnDisabled = true; }
                     else if (locked) { btnLabel = '🔒'; btnDisabled = true; }
-                    else { btnLabel = 'Ստանալ'; btnDisabled = false; btnClass = 'success-btn'; }
+                    else { btnLabel = tr('Ստանալ'); btnDisabled = false; btnClass = 'success-btn'; }
 
                     const rewardText = reward.diamonds ? reward.diamonds+" 💎" : `${reward.coins.toLocaleString()} 💰` + (reward.clickPower ? ` +${reward.clickPower}⚡` : '');
 
@@ -1868,7 +1952,7 @@
 
                 listEl.innerHTML = this.state.bpLevels.map(lv => `
                     <div class="card-item" style="flex-direction:column; align-items:stretch; gap:6px; ${lv.level <= currentLevel ? '' : 'opacity:0.6;'}">
-                        <h3 style="font-size:12px; margin:0;">Մակարդակ ${lv.level}</h3>
+                        <h3 style="font-size:12px; margin:0;">${tr('Մակարդակ')} ${lv.level}</h3>
                         <div style="display:flex; gap:6px;">
                             ${renderCell(lv.level, 'free', lv.free)}
                             ${renderCell(lv.level, 'premium', lv.premium)}
@@ -1880,14 +1964,14 @@
             async claimBattlePassReward(level, track) {
                 const result = await this.callApi('claimBattlePassReward', { level, track });
                 if (!result.ok) {
-                    if (this.tg.showAlert) this.tg.showAlert('Այս մրցանակը հասանելի չէ:');
+                    if (this.tg.showAlert) this.tg.showAlert(tr('Այս մրցանակը հասանելի չէ:'));
                     if (result.user) this.applyUserState(result.user);
                     return;
                 }
 
                 this.applyUserState(result.user);
                 if (this.tg.HapticFeedback) this.tg.HapticFeedback.notificationOccurred('success');
-                if (this.tg.showAlert) this.tg.showAlert(result.reward.diamonds ? "🎉 +"+result.reward.diamonds+" 💎" : `🎉 +${result.reward.coins.toLocaleString()} 💰 ստացվեց!`);
+                if (this.tg.showAlert) this.tg.showAlert(result.reward.diamonds ? "🎉 +"+result.reward.diamonds+" 💎" : `🎉 +${result.reward.coins.toLocaleString()} 💰 ${tr('ստացվեց')}!`);
             },
 
             // ===== Telegram Stars — Premium Pass և մետաղադրամների փաթեթներ =====
@@ -1924,9 +2008,9 @@
                 el('gemItems').innerHTML=this.catalog.items.map(item=>{
                     const owned=w.owned.includes(item.id);
                     const timed=item.id==='vip'?vip:item.id==='pass'?this.state.bpPremium:false;
-                    const label=timed?'Ակտիվ է':owned?(w.active.includes(item.id)?'Հանել':'Կիրառել'):item.price+' 💎';
+                    const label=timed?tr('Ակտիվ է'):owned?(w.active.includes(item.id)?tr('Հանել'):tr('Կիրառել')):item.price+' 💎';
                     const detail=this.itemDetail(item.id);
-                    return '<div class="gemRow"><div>'+this.previewItem(item.id)+' '+escapeHtml(item.title)+
+                    return '<div class="gemRow"><div>'+this.previewItem(item.id)+' '+escapeHtml(tr(item.title))+
                         (detail?'<small>'+escapeHtml(detail)+'</small>':'')+'</div><button '+(timed?'disabled':'')+
                         ' data-id="'+item.id+'">'+label+'</button></div>';
                 }).join('');
@@ -1942,9 +2026,9 @@
             },
 
             itemDetail(id) {
-                if(id==='vip') return 'Թագ և լուսարձակող նշան · '+(this.wallet.vip>Date.now()?
-                    new Date(this.wallet.vip).toLocaleString('hy-AM')+'-ին ավարտվում է':'30 օր, առանց ավտոմատ երկարացման');
-                if(id==='pass') return 'Հատուկ նշան և մինչև 280 💎՝ մակարդակների համար։ Մինչև '+new Date(this.state.bpSeasonEndsAt).toLocaleString('hy-AM');
+                if(id==='vip') return tr('Թագ և լուսարձակող նշան · ')+(this.wallet.vip>Date.now()?
+                    new Date(this.wallet.vip).toLocaleString(window.WCLocale?.tag || 'hy-AM')+tr('-ին ավարտվում է'):tr('30 օր, առանց ավտոմատ երկարացման'));
+                if(id==='pass') return tr('Հատուկ նշան և մինչև 280 💎՝ մակարդակների համար։ Մինչև ')+new Date(this.state.bpSeasonEndsAt).toLocaleString(window.WCLocale?.tag || 'hy-AM');
                 return '';
             },
 
@@ -1953,9 +2037,9 @@
             },
 
             openGems() {
-                if(!this.catalog?.items) return this.referralNotice('Սպասեք, մինչև խաղը բեռնվի։');
+                if(!this.catalog?.items) return this.referralNotice(tr('Սպասեք, մինչև խաղը բեռնվի։'));
                 this.paintWallet(true);
-                this.gemNote(this.wallet.debt?'Վերադարձից մնացած պակաս՝ '+this.wallet.debt+' 💎':'');
+                this.gemNote(this.wallet.debt?tr('Վերադարձից մնացած պակաս՝ ')+this.wallet.debt+' 💎':'');
                 const dialog=document.getElementById('gems');
                 if(!dialog.open) dialog.showModal();
                 dialog.scrollTop=0;
@@ -1963,9 +2047,9 @@
 
             async refreshGems() {
                 const r=await this.callApi('load');
-                if(!r.ok){this.gemNote('Կապի խնդիր։ Կրկին փորձիր։');return;}
+                if(!r.ok){this.gemNote(tr('Կապի խնդիր։ Կրկին փորձիր։'));return;}
                 this.applyUserState(r.user);
-                this.gemNote('Հաշվեկշիռը թարմացվել է։');
+                this.gemNote(tr('Հաշվեկշիռը թարմացվել է։'));
             },
 
             buyPremiumPass() { return this.shopAction('pass'); },
@@ -1980,11 +2064,11 @@
                 else {
                     if(this.wallet.balance<item.price) {
                         this.openGems();
-                        this.referralNotice('Պակասում է '+(item.price-this.wallet.balance)+' 💎։ Ընտրեք փաթեթը ներքևում։');
+                        this.referralNotice(tr('Պակասում է ')+(item.price-this.wallet.balance)+tr(' 💎։ Ընտրեք փաթեթը ներքևում։'));
                         document.getElementById('packTitle').scrollIntoView({block:'center'});
                         return;
                     }
-                    const question=item.title+' · '+item.price+' 💎\n'+this.itemDetail(id)+'\nԳնե՞լ։ Կմնա '+(this.wallet.balance-item.price)+' 💎';
+                    const question=tr(item.title)+' · '+item.price+' 💎\n'+this.itemDetail(id)+tr('\nԳնե՞լ։ Կմնա ')+(this.wallet.balance-item.price)+' 💎';
                     this.storeBusy=true;
                     let approved=false;
                     try {
@@ -2001,9 +2085,9 @@
                     if(r.user)this.applyUserState(r.user);
                     if(!r.ok) {
                         await this.refreshGems();
-                        this.referralNotice('Ստուգեք հաշվեկշիռն ու հավաքածուն։ Անհրաժեշտության դեպքում նորից բացեք խաղը։');
+                        this.referralNotice(tr('Ստուգեք հաշվեկշիռն ու հավաքածուն։ Անհրաժեշտության դեպքում նորից բացեք խաղը։'));
                     } else if(document.getElementById('gems').open){
-                        this.referralNotice(owned?'Հավաքածուն թարմացվեց։':'Գնումը հաջողվեց։');
+                        this.referralNotice(owned?tr('Հավաքածուն թարմացվեց։'):tr('Գնումը հաջողվեց։'));
                     }
                 } finally {this.storeBusy=false;}
             },
@@ -2012,26 +2096,26 @@
                 if(this.invoiceOpen || this.storeBusy) return;
                 const before=this.wallet.receipts;
                 this.invoiceOpen=true;
-                this.gemNote('Բացվում է Telegram Stars-ը…');
+                this.gemNote(tr('Բացվում է Telegram Stars-ը…'));
                 try {
                     const r=await this.requestInvoice('diamonds',packageId);
                     if(!r.ok || !r.invoiceUrl || !this.tg.openInvoice) throw Error('invoice');
                     this.tg.openInvoice(r.invoiceUrl,async status=>{
                         this.invoiceOpen=false;
                         if(!['paid','pending'].includes(status)) {
-                            this.gemNote(status==='cancelled'?'Գնումը չեղարկված է։':'Վճարումը չի կատարվել։');return;
+                            this.gemNote(status==='cancelled'?tr('Գնումը չեղարկված է։'):tr('Վճարումը չի կատարվել։'));return;
                         }
                         for(const ms of [700,1500,3000,6000]){
-                            this.gemNote('Սպասում ենք վճարման հաստատմանը…');
+                            this.gemNote(tr('Սպասում ենք վճարման հաստատմանը…'));
                             await new Promise(resolve=>setTimeout(resolve,ms));
                             await this.refreshGems();
                             if(this.wallet.receipts>before)return;
                         }
-                        this.gemNote('Հաստատումը դեռ չի ստացվել։ Թարմացրեք ↻ կամ գրեք /paysupport։');
+                        this.gemNote(tr('Հաստատումը դեռ չի ստացվել։ Թարմացրեք ↻ կամ գրեք /paysupport։'));
                     });
                 } catch {
                     this.invoiceOpen=false;
-                    this.gemNote('Չհաջողվեց բացել վճարումը։ Փորձեք Telegram-ի վերջին տարբերակով։');
+                    this.gemNote(tr('Չհաջողվեց բացել վճարումը։ Փորձեք Telegram-ի վերջին տարբերակով։'));
                 }
             }
 
@@ -2052,16 +2136,16 @@
              '\nTelegram: ' + inTelegram + ' (' + platform + ')' +
              '\nNetwork: ' + (navigator.onLine ? 'online' : 'offline');
           if (method !== 'function') {
-            el.textContent += '\nSDK не загрузился или заблокирован';
+            el.textContent += '\n'+window.WCLocale.label('blocked');
             return;
           }
-          el.textContent += '\nПроверяю наличие объявления...';
+          el.textContent += '\n'+window.WCLocale.label('check');
           try {
             await Promise.race([
               window.show_11598709({type:'preload',timeout:5,requestVar:'diagnostics'}),
               new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timeout 8s')),8000))
             ]);
-            el.textContent += '\nPreload: OK (автопоказ не гарантирован)';
+            el.textContent += '\n'+window.WCLocale.label('preload');
           } catch(e) {
             el.textContent += '\nPreload: ' + String((e && e.message)||e).slice(0,180);
           }

@@ -57,7 +57,7 @@ module.exports = async function handler(req, res) {
   if(!isAuto && type!=='autoStatus' && (type!=='diamonds' || !pack)) return res.status(400).json({ok:false,error:'Invalid package'});
   const {createClient}=require('@supabase/supabase-js');
   const db=createClient(process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co',process.env.SUPABASE_SERVICE_ROLE_KEY);
-  const {data,error}=await db.from('users').select('telegram_id').eq('telegram_id',tgUser.id).maybeSingle();
+  const {data,error}=await db.from('users').select('telegram_id,ui_language').eq('telegram_id',tgUser.id).maybeSingle();
   if(error || !data) return res.status(409).json({ok:false,error:'Open game first'});
   if(isAuto || type==='autoStatus'){
     try {
@@ -66,8 +66,9 @@ module.exports = async function handler(req, res) {
     } catch { return res.status(503).json({ok:false,error:'Stars unavailable'}); }
   }
   const amountStars=isAuto ? auto.offer.stars : pack.stars;
-  const title=isAuto ? 'Ավտոսեղմում · 24 ժամ' : '💎 '+pack.amount+' ադամանդ';
-  const description=isAuto ? '4 հարված/վրկ՝ բաց խաղում։ Ժամկետը սկսվում է վճարումից։ Առանց ավտոմատ երկարացման։' : 'Միայն խաղի խանութի համար։ Չի փոխանակվում դրամի կամ մետաղադրամների հետ։';
+  const labels=require('../lib/player-copy').copy(data.ui_language,tgUser.language_code);
+  const title=isAuto ? labels.auto : '💎 '+pack.amount+' '+labels.diamond;
+  const description=isAuto ? labels.autoInfo : labels.diamondInfo;
   const payload=JSON.stringify(isAuto ? auto.orderFor(tgUser.id,BOT_TOKEN) : {t:'diamonds',u:tgUser.id,p:pack.id,n:crypto.randomUUID()});
 
   try {

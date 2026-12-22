@@ -1,6 +1,7 @@
 const auto=require('../lib/autoclicker');
 const {orderPack}=require('../lib/diamonds');
 const { getNewsChannel } = require('../lib/news-channel');
+const {copy,forUser} = require('../lib/player-copy');
 
 module.exports = async function handler(req, res) {
   const news = getNewsChannel();
@@ -19,11 +20,19 @@ module.exports = async function handler(req, res) {
 
   const update = req.body;
   const message = update.message;
+  let welcome;
+  if (message?.text === '/start' || message?.text === '/paysupport') {
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const db = key && message.chat?.id === message.from?.id ?
+      require('@supabase/supabase-js').createClient(
+        process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co',key) : null;
+    welcome = await forUser(db,message.from?.id,message.from?.language_code);
+  }
 
   if(message?.text==='/paysupport') {
     await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({chat_id:message.chat.id,text:'Վճարման հարցերով գրեք wrestlingclicker@gmail.com հասցեին։ Նշեք գործարքի համարը և օրը։ Մի ուղարկեք քարտի տվյալներ։'})
+      body:JSON.stringify({chat_id:message.chat.id,text:welcome.support})
     });
     return res.status(200).send('OK');
   }
@@ -40,7 +49,7 @@ module.exports = async function handler(req, res) {
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerPreCheckoutQuery`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pre_checkout_query_id: pcq.id, ok: allowed, ...(!allowed ? {error_message:'Այս գնումը հասանելի չէ։'} : {}) })
+        body: JSON.stringify({ pre_checkout_query_id: pcq.id, ok: allowed, ...(!allowed ? {error_message:copy(null,pcq.from?.language_code).unavailable} : {}) })
       });
     } catch (e) {
       console.error('answerPreCheckoutQuery failed:', e);
@@ -108,9 +117,10 @@ module.exports = async function handler(req, res) {
         if(creditError) return res.status(503).send('Credit pending');
         if(changed) {
           try {
+            const labels=await forUser(db,payerId,message.from?.language_code);
             await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage',{
               method:'POST',headers:{'Content-Type':'application/json'},
-              body:JSON.stringify({chat_id:payerId,text:(refund?'Վերադարձ · −':'Գնում · +')+diamondPack.amount+' 💎'})
+              body:JSON.stringify({chat_id:payerId,text:(refund?labels.refund:labels.buy)+diamondPack.amount+' 💎'})
             });
           } catch {}
         }
@@ -128,9 +138,8 @@ module.exports = async function handler(req, res) {
         return res.status(503).send('Payment credit pending');
       }
       if (data && data.credited) {
-        const msg = payload.t === 'pass'
-          ? '🎖 Պրեմիում անցագիրը ակտիվացված է։'
-          : `💰 Ստացել եք ${pack.coins.toLocaleString('ru-RU')} մետաղադրամ։ Շնորհակալությու՛ն գնման համար։`;
+        const labels=await forUser(db,payerId,message.from?.language_code);
+        const msg = payload.t === 'pass' ? labels.premium : '💰 +'+pack.coins.toLocaleString('ru-RU')+' '+labels.coins;
         try {
           await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -153,11 +162,11 @@ module.exports = async function handler(req, res) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        text: 'Բարև՛։ Մարզի՛ր քո ըմբիշին ու փորձի՛ր հաղթել առաջին մենամարտում։',
+        text: welcome.start,
         reply_markup: {
           inline_keyboard: [
-            [{ text: '🎮 Սկսել խաղը', url: APP_URL }],
-            ...(news ? [[{ text: '🏆 Մրցույթներ և նորություններ', url: news.url }]] : [])
+            [{ text: welcome.play, url: APP_URL }],
+            ...(news ? [[{ text: welcome.news, url: news.url }]] : [])
           ]
         }
       })

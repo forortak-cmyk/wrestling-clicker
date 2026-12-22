@@ -31,7 +31,7 @@ function verifyTelegramInitData(initData, botToken) {
   }
 }
 
-const MESSAGE = 'Բարև։ Խնդրում ենք քո դուրսբերման հայտի վերաբերյալ գրել մեզ՝ wrestlingclicker@gmail.com հասցեով։ Քարտի տվյալներ մի՛ ուղարկիր։';
+const {forUser} = require('../lib/player-copy');
 function same(a, b) {
   if (!a || !b) return false;
   const x = Buffer.from(a), y = Buffer.from(b);
@@ -75,7 +75,8 @@ module.exports = async function(req,res) {
           .select('id,withdrawal_contact!inner(status,dismissed_at)').eq('status','pending')
           .eq('telegram_id',user.id).eq('withdrawal_contact.status','fallback')
           .is('withdrawal_contact.dismissed_at',null).order('id',{ascending:false}).limit(20));
-      if (action === 'notice') return res.status(200).json({ok:true,notice:rows[0] ? {id:String(rows[0].id),text:MESSAGE} : null});
+      if (action === 'notice') return res.status(200).json({ok:true,notice:rows[0] ?
+        {id:String(rows[0].id),text:(await forUser(db,user.id,user.language_code)).contact} : null});
       if (rows.some(row=>String(row.id)===id)) await checked(db.from('withdrawal_contact')
           .update({dismissed_at:new Date().toISOString()}).eq('withdrawal_id',id).eq('status','fallback'));
       return res.status(200).json({ok:true});
@@ -91,9 +92,10 @@ module.exports = async function(req,res) {
     if (inserted.error) throw new Error('Storage unavailable');
     let status = 'unknown';
     try {
+      const labels = await forUser(db,row.telegram_id);
       const response = await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
         method:'POST',headers:{'content-type':'application/json'},
-        body:JSON.stringify({chat_id:row.telegram_id,text:MESSAGE}),
+        body:JSON.stringify({chat_id:row.telegram_id,text:labels.contact}),
         signal:AbortSignal.timeout(6500)
       });
       const body = await response.json();

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wrestling Clicker — Админ</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/arena/languages.js"></script>
+<script src="/arena/reports.js"></script>
 <style>
   * { box-sizing: border-box; margin:0; padding:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background:#151517; color:#fff; padding: 16px; padding-bottom: 40px; }
@@ -25,10 +27,20 @@
   .broadcast-msg { font-size:12px; margin-top:8px; font-weight:bold; }
   .news-recipients { max-height:240px; overflow:auto; margin:10px 0; }
   .news-recipient { display:flex; align-items:center; gap:8px; padding:8px 4px; overflow-wrap:anywhere; }
+  .news-recipient[hidden] { display:none; }
+  #newsLanguage { margin:10px 0; padding:10px; background:#1c1c1e; border:1px solid #43638f; border-radius:8px; color:white; }
   .news-tools { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
   .news-tools button { margin:0; }
   tr.gold td { color:#ffd700; font-weight:bold; }
   .purchase-amount { color:#ffd700; font-weight:bold; }
+  .report p, .report label { color:#b9c3d0; font-size:12px; line-height:1.5; margin:8px 0; }
+  .report td:not(:first-child), .report th:not(:first-child) {text-align:right}
+  .report td:first-child {white-space:nowrap}
+  .report button, .report input { background:#26354d; color:#eef6ff; border:1px solid #43638f;
+    font-size:13px; border-radius:9px; padding:10px; margin:5px 4px 5px 0; color-scheme:dark; }
+  .report button:disabled {opacity:.65}
+  #kzResults {font-size:12px}
+  #kzResults tr:nth-child(2) { color:#f6cc64; font-weight:bold; }
 </style>
 </head>
 <body>
@@ -101,6 +113,18 @@ async function load() {
         <div class="stat-card"><div class="title">Покупок за Stars</div><div class="value">${purchases.length}</div></div>
       </div>
 
+      <section class="report">
+        <h2>Языки игроков</h2>
+        ${WCReports.languages(s)}
+        <p>Каждый аккаунт учтён один раз по последнему выбору. Язык определяет валюту для справки. Страна проживания неизвестна.</p>
+        <h2>Казахстан · 30 дней по ссылкам</h2>
+        <p>Учитываем метку при регистрации и старт боя в первой сессии. Дни возврата считаем по календарю Алматы.</p>
+        <label for="kzStart">Первый день плана</label><br>
+        <input id="kzStart" type="date" min="2000-01-01" max="2099-12-31">
+        <button id="kzRefresh" type="button">Обновить</button>
+        <div id="kzResults" role="status"></div>
+      </section>
+
       <h2>Активность после обновления</h2>
       ${data.activity ? `<p>Уникальные входы за 24 ч · ${asText(data.activity.daily)} &nbsp; За 7 дней · ${asText(data.activity.weekly)}</p>
       <p class="sub">Регистрации за 30 дней. В колонках D1 и D7 указаны вернувшиеся и все игроки с полным окном наблюдения. Бои считаются по игрокам.</p>
@@ -120,11 +144,21 @@ async function load() {
       </table>
 
       <h2>📢 Уведомления подписчикам</h2>
-      <textarea id="broadcastText" maxlength="3600" placeholder="Текст уведомления на армянском…"></textarea>
+      <textarea id="broadcastText" maxlength="3600" placeholder="Текст на языке выбранных подписчиков…"></textarea>
       <details id="newsRecipientDetails">
         <summary>Выбрать получателей</summary>
+        <label for="newsLanguage">Язык игры </label>
+        <select id="newsLanguage" disabled>
+          <option value="">Все языки</option>
+          <option value="hy">Հայերեն</option>
+          <option value="ru">Русский</option>
+          <option value="kk">Қазақша</option>
+          <option value="en">English</option>
+          <option value="unset">Ещё не выбрали</option>
+        </select>
+        <div style="font-size:12px;color:#b9c3d0">Смена фильтра снимает все отметки. Подписчики указаны на момент загрузки списка.</div>
         <div class="news-tools">
-          <button class="send-btn" type="button" id="newsSelectAll" disabled>Выбрать всех подписавшихся</button>
+          <button class="send-btn" type="button" id="newsSelectAll" disabled>Выбрать всех в списке</button>
           <button class="send-btn" type="button" id="newsClearAll" disabled>Снять выбор</button>
         </div>
         <div class="news-recipients" id="newsRecipients"></div>
@@ -148,6 +182,7 @@ async function load() {
       </table>
     `;
     wireBroadcast();
+    WCReports.wire(tg.initData);
   } catch (e) {
     contentEl.className = 'error';
     contentEl.innerText = 'Ошибка загрузки данных';
@@ -162,14 +197,18 @@ function wireBroadcast(){
   let id=null, busy=false, recipients=[], loaded=false;
   try { id=localStorage.getItem(key); } catch (_) {}
   const saveId=value=>{id=value;try { if(value)localStorage.setItem(key,value);else localStorage.removeItem(key); } catch (_){}};
-  const selected=()=>Array.from(box.querySelectorAll('input:checked'),input=>input.value);
+  const language=el('newsLanguage');
+  const visible=()=>box.querySelectorAll('label:not([hidden]) input');
+  const selected=()=>Array.from(visible()).filter(input=>input.checked).map(input=>input.value);
   const render=()=>{
     const n=selected().length;
     send.textContent='Отправить выбранным ('+n+')';
     send.disabled=busy||Boolean(id)||!n||!field.value.trim();
     recover.hidden=!id;
     recover.disabled=busy;
-    selectAll.disabled=clearAll.disabled=busy||!recipients.length;
+    language.disabled=busy||!recipients.length;
+    selectAll.disabled=clearAll.disabled=busy||!visible().length;
+    selectAll.textContent='Выбрать всех в списке ('+visible().length+')';
     for(const input of box.querySelectorAll('input')) input.disabled=busy;
   };
   const notify=(text,error=false)=>{
@@ -216,8 +255,10 @@ function wireBroadcast(){
       box.textContent=recipients.length?'':'Пока никто не подписался на уведомления.';
       for(const recipient of recipients){
         const label=document.createElement('label');label.className='news-recipient';
+        label.dataset.language=recipient.language || 'unset';
         const input=document.createElement('input');input.type='checkbox';input.value=recipient.id;
-        const text=document.createElement('span');text.textContent=recipient.name+' · '+recipient.id;
+        const text=document.createElement('span');text.textContent=recipient.name+' · '+recipient.id+' · '+
+          (window.WCLanguages.list[recipient.language]?.name || 'Язык не выбран');
         label.append(input,text);box.append(label);
       }
       loaded=true;
@@ -226,14 +267,21 @@ function wireBroadcast(){
   });
   field.addEventListener('input',render);
   box.addEventListener('change',render);
-  selectAll.onclick=()=>{for(const input of box.querySelectorAll('input'))input.checked=true;render()};
+  language.onchange=()=>{
+    for (const label of box.querySelectorAll('label')) {
+      label.querySelector('input').checked=false;
+      label.hidden=!!language.value && label.dataset.language!==language.value;
+    }
+    render();
+  };
+  selectAll.onclick=()=>{for(const input of visible())input.checked=true;render()};
   clearAll.onclick=()=>{for(const input of box.querySelectorAll('input'))input.checked=false;render()};
   send.onclick=async()=>{
     const text=field.value.trim(),recipientIds=selected();
     if(busy||id||!text||!recipientIds.length)return;
     busy=true;render();
     try{
-      if(!await confirmSend('Отправить уведомление выбранным подписчикам: '+recipientIds.length+'?'))return;
+      if(!await confirmSend('Отправить уведомление? '+language.selectedOptions[0].text+' · '+recipientIds.length+' получателей'))return;
       saveId(crypto.randomUUID());
       const result=await api('start',{id,text,recipientIds});
       saveId(result.id);
