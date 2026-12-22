@@ -29,6 +29,20 @@ test('display rates reject wrong base, obsolete, future or invalid quotes',()=>{
   assert.deepEqual(parseRates(null,now),{});
 });
 
+test('public FX route needs neither a Telegram session nor service credentials',async()=>{
+  const filename=require.resolve('../api/game.js');
+  const local=createRequire(filename),api={exports:{}};
+  const fake={getRates:res=>res.status(200).json({base:'AMD'})};
+  vm.runInNewContext(readFileSync(filename,'utf8'),{
+    module:api,require:s=>s==='@supabase/supabase-js'?{createClient(){assert.fail('unexpected DB access')}}:
+      s==='../lib/display-rates'?fake:local(s),process:{env:{}},console
+  });
+  const res={status(n){this.code=n;return this},json(data){this.data=data}};
+  await api.exports({method:'GET',query:{public:'rates'}},res);
+  assert.equal(res.code,200);
+  assert.equal(res.data.base,'AMD');
+});
+
 test('translated labels cover authored game strings, accessible names and the catalog',()=>{
   const html=read('index.html');
   const {window}=vm.createContext({window:{}});

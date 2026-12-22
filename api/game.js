@@ -3,7 +3,7 @@ const gems = require('../lib/diamonds');
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 // Reuse connection configuration across warm serverless invocations.
-const db = createClient(process.env.SUPABASE_URL || 'https://bgrvgzgqtryudztngkqm.supabase.co', process.env.SUPABASE_SERVICE_ROLE_KEY || '');
+let databaseClient;
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const ADMIN_TELEGRAM_ID = process.env.ADMIN_TELEGRAM_ID;
@@ -140,6 +140,8 @@ module.exports = async function handler(req, res) {
   const userName = tgUser.first_name || 'Խաղացող';
 
   try {
+    // Public rates and failed sign-ins must never require a privileged client.
+    const db = databaseClient ??= createClient(SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY);
     if (action === 'setLanguage') {
       const language = payload?.language;
       if (!require('../arena/languages').valid(language)) {
